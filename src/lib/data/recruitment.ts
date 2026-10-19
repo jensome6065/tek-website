@@ -1,32 +1,33 @@
-/** Google Form for Fall '26 applications. */
+/** Google Form for Fall '26 applications (closed). */
 export const applicationFormUrl = "https://forms.gle/BARyDP2XtEstGxH49";
 
 /** Hero live line - set `active: false` to hide it. */
 export const recruitmentSignal = {
   active: true,
-  label: "Applications open",
-  detail: "Due Oct 13, 11:59 PM",
-  href: applicationFormUrl,
-  cta: "Apply now",
+  label: "Recruitment closed",
+  detail: "Beta reveal + spring recruitment coming",
+  href: "/recruitment",
+  cta: "Learn more",
 } as const;
 
-export const applicationsOpen = {
-  title: "Applications are open",
-  deadline: "Monday, October 13 · 11:59 PM",
+export const recruitmentStatus = {
+  title: "Recruitment is closed",
+  eyebrow: "Fall '26 · Beta Class",
+  highlight: "Stay tuned for the beta class reveal - and spring recruitment",
   description:
-    "Share your story, interests, and why you want to join TEK. Attend open events while you apply - applications are due Oct 13.",
+    "Thank you to everyone who applied and showed up this season. Fall '26 Beta class recruitment has wrapped. Stay tuned for the beta class reveal, and get ready - spring recruitment is on the horizon.",
 } as const;
 
 export const recruitmentSteps = [
   {
     title: "Application",
     description:
-      "Applications are open through Oct 13 at 11:59 PM. Share your story, interests, and why you want to join TEK.",
+      "Applicants shared their story, interests, and why they wanted to join TEK.",
   },
   {
     title: "Open Events",
     description:
-      "Attend our open recruitment events to meet members and learn what TEK is about.",
+      "Open recruitment events to meet members and learn what TEK is about.",
   },
   {
     title: "Closed Events",
@@ -36,7 +37,7 @@ export const recruitmentSteps = [
   {
     title: "Offers",
     description:
-      "If it's a mutual fit, you'll receive an invitation to join TEK.",
+      "If it's a mutual fit, applicants receive an invitation to join TEK.",
   },
 ];
 
@@ -51,8 +52,8 @@ export const importantDateGroups = [
       },
       {
         date: "Oct 7",
-        title: "Applications Open",
-        detail: "Now open · Due Oct 13",
+        title: "Applications Opened",
+        detail: "Due Oct 13",
       },
     ],
   },
@@ -85,23 +86,29 @@ export const importantDateGroups = [
       {
         date: "Oct 16",
         title: "Closed event",
-        detail: "Time & location TBA",
+        detail: "Invite-only",
         tag: "Invite-only",
       },
       {
         date: "Oct 17",
         title: "Closed event",
-        detail: "Time & location TBA",
+        detail: "Invite-only",
         tag: "Invite-only",
       },
     ],
   },
   {
-    title: "Offers",
+    title: "What's next",
     items: [
       {
-        date: "Oct 18-24",
-        title: "Offers Released",
+        date: "Coming soon",
+        title: "Beta Class Reveal",
+        detail: "Stay tuned",
+      },
+      {
+        date: "Spring '27",
+        title: "Spring Recruitment",
+        detail: "Dates TBA - follow us for updates",
       },
     ],
   },
@@ -136,7 +143,7 @@ export const recruitmentFaqs = [
   {
     question: "When does recruitment happen?",
     answer:
-      "Fall '26 Beta class recruitment runs in October. Applications are open now and due Oct 13. Offers are released sometime during the week of Oct 18-24 - same time for everyone.",
+      "Fall '26 Beta class recruitment ran in October and is now closed. Stay tuned for the beta class reveal - and spring recruitment is coming. Dates will be announced on this page and Instagram.",
   },
   {
     question: "Can I still attend events if I'm not a member?",

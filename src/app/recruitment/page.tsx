@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
-  applicationFormUrl,
-  applicationsOpen,
   importantDateGroups,
   recruitmentFaqs,
+  recruitmentStatus,
   recruitmentSteps,
 } from "@/lib/data/recruitment";
 import { PageHero } from "@/components/shared/page-hero";
@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Recruitment",
   description:
-    "Join TEK at UMass Amherst. Applications are open for Fall '26. Learn about our recruitment process, important dates, and FAQ.",
+    "Fall '26 Beta class recruitment at TEK UMass Amherst is closed. Stay tuned for the beta class reveal and spring recruitment.",
   alternates: { canonical: "/recruitment" },
 };
 
@@ -25,9 +25,9 @@ export default function RecruitmentPage() {
   return (
     <>
       <PageHero
-        eyebrow="Fall '26 · Beta Class"
-        title="Join a community that invests in you"
-        description="Applications are open through Oct 13. We look for curiosity, kindness, and a desire to build with others - not a perfect resume."
+        eyebrow={recruitmentStatus.eyebrow}
+        title="Recruitment is closed"
+        description="Thank you to everyone who applied and showed up this season. Stay tuned for the beta class reveal - and spring recruitment."
       />
 
       <section
@@ -37,26 +37,20 @@ export default function RecruitmentPage() {
         <div className="container-page">
           <AnimatedReveal className="max-w-2xl">
             <p className="text-sm font-medium tracking-wide text-medium-blue uppercase">
-              Now open
+              Status
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-dark-neutral sm:text-3xl">
-              {applicationsOpen.title}
+              {recruitmentStatus.title}
             </h2>
             <p className="mt-2 text-sm font-medium text-maroon">
-              Due {applicationsOpen.deadline}
+              {recruitmentStatus.highlight}
             </p>
             <p className="mt-3 max-w-xl text-muted leading-relaxed">
-              {applicationsOpen.description}
+              {recruitmentStatus.description}
             </p>
             <div className="mt-6">
-              <Button asChild size="lg">
-                <a
-                  href={applicationFormUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Apply now
-                </a>
+              <Button asChild size="lg" variant="secondary">
+                <Link href="/community">Explore community</Link>
               </Button>
             </div>
           </AnimatedReveal>
@@ -68,7 +62,7 @@ export default function RecruitmentPage() {
           <SectionHeader
             eyebrow="Mark your calendar"
             title="Important dates"
-            description="Open events are for everyone. Closed events are invite-only. Offers are released sometime during the week of Oct 18-24 - same time for everyone."
+            description="A look back at Fall '26 Beta class recruitment. Next up: beta class reveal and spring recruitment."
           />
           <div className="mt-12 max-w-2xl space-y-12">
             {importantDateGroups.map((group, groupIndex) => (
@@ -111,22 +105,11 @@ export default function RecruitmentPage() {
 
       <section className="bg-background-warm py-16 sm:py-20">
         <div className="container-page">
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-            <SectionHeader
-              eyebrow="The process"
-              title="How recruitment works"
-              description="Application, open events, closed events, then offers - designed to help us get to know each other, not to stress you out."
-            />
-            <Button asChild size="lg" className="shrink-0 self-start">
-              <a
-                href={applicationFormUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Apply now
-              </a>
-            </Button>
-          </div>
+          <SectionHeader
+            eyebrow="The process"
+            title="How recruitment works"
+            description="Application, open events, closed events, then offers - designed to help us get to know each other, not to stress you out."
+          />
           <div className="mt-12 max-w-2xl">
             <Timeline items={recruitmentSteps} variant="process" />
           </div>
@@ -138,7 +121,7 @@ export default function RecruitmentPage() {
           <SectionHeader
             eyebrow="Questions"
             title="FAQ"
-            description="Everything you might want to know before applying."
+            description="Everything you might want to know about joining TEK."
             className="mb-10"
           />
           <FAQAccordion items={recruitmentFaqs} />
@@ -146,12 +129,12 @@ export default function RecruitmentPage() {
       </section>
 
       <CTABanner
-        title="Ready when you are"
-        description="Applications are open through Oct 13. We'd love to hear from you."
-        primaryLabel="Apply now"
-        primaryHref={applicationFormUrl}
-        secondaryLabel="Explore community"
-        secondaryHref="/community"
+        title="Stay tuned"
+        description="Beta class reveal and spring recruitment are coming soon. In the meantime, explore the community."
+        primaryLabel="Explore community"
+        primaryHref="/community"
+        secondaryLabel="Meet our members"
+        secondaryHref="/members"
       />
     </>
   );

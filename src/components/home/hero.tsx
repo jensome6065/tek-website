@@ -74,24 +74,43 @@ export function Hero() {
 
           {recruitmentSignal.active ? (
             <div className="mt-8">
-              <a
-                href={recruitmentSignal.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 flex-wrap items-center gap-x-2.5 py-2 text-sm text-white/90 transition-colors hover:text-white"
-              >
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
-                  <span className="hero-pulse absolute inset-0 rounded-full bg-maroon/50" />
-                  <span className="relative h-2 w-2 rounded-full bg-maroon" />
-                </span>
-                <span className="font-medium text-light-blue">
-                  {recruitmentSignal.label}
-                </span>
-                <span className="text-white/50" aria-hidden>
-                  ·
-                </span>
-                <span>{recruitmentSignal.detail}</span>
-              </a>
+              {recruitmentSignal.href.startsWith("http") ? (
+                <a
+                  href={recruitmentSignal.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 flex-wrap items-center gap-x-2.5 py-2 text-sm text-white/90 transition-colors hover:text-white"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                    <span className="hero-pulse absolute inset-0 rounded-full bg-maroon/50" />
+                    <span className="relative h-2 w-2 rounded-full bg-maroon" />
+                  </span>
+                  <span className="font-medium text-light-blue">
+                    {recruitmentSignal.label}
+                  </span>
+                  <span className="text-white/50" aria-hidden>
+                    ·
+                  </span>
+                  <span>{recruitmentSignal.detail}</span>
+                </a>
+              ) : (
+                <Link
+                  href={recruitmentSignal.href}
+                  className="inline-flex min-h-11 flex-wrap items-center gap-x-2.5 py-2 text-sm text-white/90 transition-colors hover:text-white"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                    <span className="hero-pulse absolute inset-0 rounded-full bg-maroon/50" />
+                    <span className="relative h-2 w-2 rounded-full bg-maroon" />
+                  </span>
+                  <span className="font-medium text-light-blue">
+                    {recruitmentSignal.label}
+                  </span>
+                  <span className="text-white/50" aria-hidden>
+                    ·
+                  </span>
+                  <span>{recruitmentSignal.detail}</span>
+                </Link>
+              )}
             </div>
           ) : null}
         </div>
