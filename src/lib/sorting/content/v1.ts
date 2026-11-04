@@ -1,8 +1,9 @@
 import type { PublicQuizContent } from "@/lib/sorting/types";
 
 /**
- * Public quiz wording for sorting 2026-v1.
+ * Public quiz wording for Quiz Version 1 (`2026-v1`).
  * Safe to import from client components. No weights or house scores.
+ * After real submissions exist, do not mutate wording in place; ship a new version.
  */
 export const sortingQuizContentV1: PublicQuizContent = {
   id: "2026-v1",
@@ -155,8 +156,8 @@ export const sortingQuizContentV1: PublicQuizContent = {
       id: "q13",
       prompt: "Which do you most resonate with?",
       options: [
-        { id: "q13-a", label: "I notice things" },
-        { id: "q13-b", label: "I remember things" },
+        { id: "q13-a", label: "I notice how people are feeling" },
+        { id: "q13-b", label: "I remember the little details" },
         { id: "q13-c", label: "I figure things out" },
         { id: "q13-d", label: "I try things" },
       ],

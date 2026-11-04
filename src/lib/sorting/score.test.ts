@@ -73,41 +73,112 @@ describe("sorting quiz content v1", () => {
     expect(result.ok).toBe(true);
     expect(sortingQuizContentV1.questions).toHaveLength(20);
     expect(sortingQuizContentV1.questions[0]?.prompt).toContain("$10,000");
+    expect(sortingQuizContentV1.questions[12]?.options[0]?.label).toBe(
+      "I notice how people are feeling"
+    );
+    expect(sortingQuizContentV1.questions[12]?.options[1]?.label).toBe(
+      "I remember the little details"
+    );
     expect(sortingQuizContentV1.questions[19]?.options[3]?.label).toContain(
       "let’s just drive"
     );
   });
+
+  it("does not expose scoring weights or house vectors on public content", () => {
+    const serialized = JSON.stringify(sortingQuizContentV1);
+    expect(serialized).not.toMatch(/importanceWeight/);
+    expect(serialized).not.toMatch(/"analysts"/);
+    expect(serialized).not.toMatch(/"diplomats"/);
+    expect(serialized).not.toMatch(/"sentinels"/);
+    expect(serialized).not.toMatch(/"explorers"/);
+
+    for (const question of sortingQuizContentV1.questions) {
+      expect(question).not.toHaveProperty("importanceWeight");
+      for (const option of question.options) {
+        expect(option).not.toHaveProperty("scores");
+      }
+    }
+  });
 });
 
-describe("sorting scoring config v1 (pending)", () => {
-  it("aligns with content and leaves all weights/scores unapproved", () => {
+describe("sorting scoring config v1 (Draft V3 Hybrid)", () => {
+  it("aligns with content and is fully approved", () => {
     const result = validateQuizScoringConfig(
       sortingQuizContentV1,
       sortingQuizScoringV1
     );
     expect(result.ok).toBe(true);
+    expect(sortingQuizScoringV1.questions).toHaveLength(20);
 
     for (const question of sortingQuizScoringV1.questions) {
-      expect(question.importanceWeight).toBeNull();
+      expect(question.importanceWeight).not.toBeNull();
+      expect(question.options).toHaveLength(4);
       for (const option of question.options) {
-        expect(option.scores).toBeNull();
+        expect(option.scores).not.toBeNull();
+        if (!option.scores) continue;
+        const sum =
+          option.scores.analysts +
+          option.scores.diplomats +
+          option.scores.sentinels +
+          option.scores.explorers;
+        expect(sum).toBe(ANSWER_POINT_TOTAL);
       }
     }
   });
 
-  it("assembles a draft quiz that is incomplete and not activatable", () => {
-    expect(sortingQuizV1.status).toBe("draft");
-    expect(isQuizScoringComplete(sortingQuizV1)).toBe(false);
-    expect(describeIncompleteScoring(sortingQuizV1).length).toBeGreaterThan(0);
+  it("locks approved V3 Q13 vectors and V1 Q18-a", () => {
+    const q13 = sortingQuizScoringV1.questions.find((q) => q.questionId === "q13");
+    const q18 = sortingQuizScoringV1.questions.find((q) => q.questionId === "q18");
+    expect(q13?.importanceWeight).toBe(2);
+    expect(q13?.options[0]?.scores).toEqual({
+      analysts: 0,
+      diplomats: 4,
+      sentinels: 0,
+      explorers: 0,
+    });
+    expect(q13?.options[1]?.scores).toEqual({
+      analysts: 0,
+      diplomats: 0,
+      sentinels: 4,
+      explorers: 0,
+    });
+    expect(q13?.options[2]?.scores).toEqual({
+      analysts: 4,
+      diplomats: 0,
+      sentinels: 0,
+      explorers: 0,
+    });
+    expect(q13?.options[3]?.scores).toEqual({
+      analysts: 0,
+      diplomats: 0,
+      sentinels: 0,
+      explorers: 4,
+    });
+    expect(q18?.options[0]?.scores).toEqual({
+      analysts: 0,
+      diplomats: 1,
+      sentinels: 3,
+      explorers: 0,
+    });
+  });
 
-    const activation = canActivateQuizVersion(sortingQuizV1);
-    expect(activation.ok).toBe(false);
+  it("assembles a scoring-complete quiz that can be activated and scored", () => {
+    expect(sortingQuizV1.id).toBe("2026-v1");
+    expect(isQuizScoringComplete(sortingQuizV1)).toBe(true);
+    expect(describeIncompleteScoring(sortingQuizV1)).toEqual([]);
+    expect(canActivateQuizVersion(sortingQuizV1).ok).toBe(true);
 
-    const scored = scoreQuiz(sortingQuizV1, selectAllFirstOptions(sortingQuizContentV1));
-    expect(scored.ok).toBe(false);
-    if (!scored.ok) {
-      expect(scored.error).toMatch(/incomplete scoring configuration/i);
-    }
+    const scored = scoreQuiz(
+      sortingQuizV1,
+      selectAllFirstOptions(sortingQuizContentV1)
+    );
+    expect(scored.ok).toBe(true);
+    if (!scored.ok) return;
+    expect(scored.value.totals).toBeDefined();
+    expect(
+      scored.value.outcome.type === "assigned" ||
+        scored.value.outcome.type === "tie"
+    ).toBe(true);
   });
 });
 
