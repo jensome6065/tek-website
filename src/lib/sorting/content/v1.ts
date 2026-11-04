@@ -2,7 +2,7 @@ import type { PublicQuizContent } from "@/lib/sorting/types";
 
 /**
  * Public quiz wording for sorting 2026-v1.
- * Safe to import from client components — no weights or house scores.
+ * Safe to import from client components. No weights or house scores.
  */
 export const sortingQuizContentV1: PublicQuizContent = {
   id: "2026-v1",

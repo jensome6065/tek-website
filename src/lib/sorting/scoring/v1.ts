@@ -11,7 +11,7 @@ function pendingQuestionConfig(question: PublicQuestion): QuestionScoreConfig {
   const [a, b, c, d] = question.options;
   return {
     questionId: question.id,
-    /** Pending e-board approval — do not invent weights. */
+    /** Pending e-board approval; do not invent weights. */
     importanceWeight: null,
     options: [
       { answerOptionId: a.id, scores: null },

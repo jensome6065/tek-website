@@ -17,6 +17,6 @@ if (!assembled.ok) {
 
 /**
  * Assembled 2026-v1 quiz (draft). Scoring weights/vectors are pending approval.
- * Server-only — do not import from client components.
+ * Server-only: do not import from client components.
  */
 export const sortingQuizV1: QuizVersion = assembled.value;
