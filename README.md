@@ -35,11 +35,13 @@ Copy `.env.example` to `.env.local` and fill in values:
 | `CONTACT_FROM_EMAIL` | Verified Resend sender |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for SEO metadata |
 | `SUPABASE_URL` | Supabase project URL (house sorting) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key for sorting writes |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only secret key for sorting writes |
+| `NEXT_PUBLIC_SUPABASE_URL` | Same project URL (needed for e-board magic-link auth) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publishable / anon key (not the secret key) |
 
 Without `RESEND_API_KEY`, the contact form still validates and shows success (submissions are logged server-side) so local development works out of the box.
 
-Without Supabase env vars, `/sorting` still validates and scores server-side, then logs the result (house is never returned to the browser). Apply `supabase/migrations/20261104_sorting_phase3.sql` before enabling persistence in production.
+Without Supabase env vars, `/sorting` still validates and scores server-side, then logs the result (house is never returned to the browser). Apply SQL files under `supabase/migrations/` before enabling persistence/auth in production. Insert e-board emails into `sorting_admins` for `/sorting/admin` access.
 
 ## Project structure
 
