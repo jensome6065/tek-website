@@ -1,6 +1,10 @@
 "use server";
 
 import { sortingQuizContentV1 } from "@/lib/sorting/content/v1";
+import { persistSortingSubmission } from "@/lib/sorting/persist";
+import { sortingQuizV1 } from "@/lib/sorting/quiz/v1";
+import { scoreQuiz } from "@/lib/sorting/score";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   sortingSubmissionSchema,
   type SortingSubmissionData,
@@ -32,9 +36,12 @@ function flattenFieldErrors(
   return Object.keys(errors).length > 0 ? errors : undefined;
 }
 
+const successMessage =
+  "You're in. Your house will be revealed at the sorting ceremony. Hang tight.";
+
 /**
- * Phase 2 stub: validates identity + answers against public quiz content.
- * Does not score or reveal a house. Persistence arrives in Phase 3.
+ * Validates answers, scores server-side, and persists when Supabase is configured.
+ * Never returns house assignment to the client.
  */
 export async function submitSortingQuiz(
   _prevState: SortingActionState,
@@ -74,17 +81,77 @@ export async function submitSortingQuiz(
 
   const data: SortingSubmissionData = parsed.data;
 
-  // Phase 3 will persist + score server-side. No house is returned here.
-  console.info("Sorting quiz submission (persistence not configured):", {
-    quizContentId: data.quizContentId,
-    name: data.name,
-    email: data.email,
-    answeredCount: Object.keys(data.answers).length,
+  const scored = scoreQuiz(sortingQuizV1, data.answers);
+  if (!scored.ok) {
+    return {
+      success: false,
+      message: "We could not score your quiz. Please try again.",
+      errors: { form: [scored.error] },
+    };
+  }
+
+  const supabase = createSupabaseAdminClient();
+
+  if (!supabase) {
+    console.info("Sorting quiz submission (Supabase not configured):", {
+      quizContentId: data.quizContentId,
+      name: data.name,
+      email: data.email,
+      answeredCount: Object.keys(data.answers).length,
+      needsEboardReview: scored.value.needsEboardReview,
+      outcomeType: scored.value.outcome.type,
+      // House kept out of client responses; logged server-side for local testing only.
+      house:
+        scored.value.outcome.type === "assigned"
+          ? scored.value.outcome.house
+          : null,
+      tiedHouses:
+        scored.value.outcome.type === "tie"
+          ? scored.value.outcome.houses
+          : [],
+    });
+
+    return {
+      success: true,
+      message: successMessage,
+    };
+  }
+
+  const persisted = await persistSortingSubmission({
+    supabase,
+    data,
+    scoring: scored.value,
   });
+
+  if (!persisted.ok) {
+    if (persisted.code === "duplicate") {
+      return {
+        success: false,
+        message: persisted.error,
+        errors: {
+          email: ["This email already has a submission for this sorting."],
+        },
+      };
+    }
+
+    if (persisted.code === "no_open_cycle") {
+      return {
+        success: false,
+        message: persisted.error,
+        errors: { form: [persisted.error] },
+      };
+    }
+
+    console.error("Sorting persistence failed:", persisted.error);
+    return {
+      success: false,
+      message: "Something went wrong saving your sorting. Please try again.",
+      errors: { form: ["Storage error."] },
+    };
+  }
 
   return {
     success: true,
-    message:
-      "You're in. Your house will be revealed at the sorting ceremony. Hang tight.",
+    message: successMessage,
   };
 }

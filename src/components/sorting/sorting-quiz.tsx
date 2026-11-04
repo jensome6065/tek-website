@@ -250,9 +250,16 @@ export function SortingQuiz() {
         })}
       </fieldset>
 
-      {(state.message && !state.success) || state.errors?.answers ? (
+      {!state.success &&
+      (state.message ||
+        state.errors?.answers ||
+        state.errors?.email ||
+        state.errors?.form) ? (
         <p className="mt-4 text-sm text-maroon" role="alert">
-          {state.errors?.answers?.[0] ?? state.message}
+          {state.errors?.email?.[0] ??
+            state.errors?.answers?.[0] ??
+            state.errors?.form?.[0] ??
+            state.message}
         </p>
       ) : null}
 
