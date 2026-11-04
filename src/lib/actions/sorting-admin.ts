@@ -178,6 +178,81 @@ export async function resolveSortingTie(input: {
   };
 }
 
+export async function revealSortingAssignment(
+  assignmentId: string
+): Promise<AdminActionResult> {
+  const gate = await requireAdminClient();
+  if (!gate.ok) return gate.result;
+
+  const { data: existing, error: loadError } = await gate.supabase
+    .from("sorting_house_assignments")
+    .select("id, house, status, revealed_at")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  if (loadError || !existing) {
+    return { success: false, message: "Assignment not found." };
+  }
+
+  if (!existing.house || existing.status === "needs_review") {
+    return {
+      success: false,
+      message: "Resolve ties before revealing this member.",
+    };
+  }
+
+  if (existing.revealed_at) {
+    return { success: true, message: "Already revealed." };
+  }
+
+  const { error } = await gate.supabase
+    .from("sorting_house_assignments")
+    .update({
+      revealed_at: new Date().toISOString(),
+      status: existing.status === "provisional" ? "final" : existing.status,
+    })
+    .eq("id", assignmentId);
+
+  if (error) {
+    console.error("Reveal assignment failed:", error.message);
+    return { success: false, message: "Could not record reveal." };
+  }
+
+  revalidateAdmin();
+  revalidatePath("/sorting/ceremony");
+  return { success: true, message: "Revealed." };
+}
+
+export async function completeSortingCeremony(
+  cycleId: string
+): Promise<AdminActionResult> {
+  const gate = await requireAdminClient();
+  if (!gate.ok) return gate.result;
+
+  const now = new Date().toISOString();
+
+  const { error } = await gate.supabase
+    .from("sorting_cycles")
+    .update({
+      status: "revealed",
+      revealed_at: now,
+      closed_at: now,
+    })
+    .eq("id", cycleId);
+
+  if (error) {
+    console.error("Complete ceremony failed:", error.message);
+    return { success: false, message: "Could not mark the cycle as revealed." };
+  }
+
+  revalidateAdmin();
+  revalidatePath("/sorting/ceremony");
+  return {
+    success: true,
+    message: "Ceremony complete. Cycle marked revealed.",
+  };
+}
+
 export async function setSortingCycleStatus(input: {
   cycleId: string;
   status: "open" | "closed";

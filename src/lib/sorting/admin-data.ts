@@ -28,6 +28,21 @@ export type AdminSubmissionRow = {
   totals: HouseScoreVector;
   assignmentStatus: AssignmentStatus;
   assignmentId: string;
+  revealedAt: string | null;
+};
+
+export type CeremonyMember = {
+  assignmentId: string;
+  submissionId: string;
+  name: string;
+  house: HouseId;
+  revealedAt: string | null;
+};
+
+export type CeremonyData = {
+  cycle: SortingCycleSummary;
+  members: CeremonyMember[];
+  unresolvedTieCount: number;
 };
 
 export type AdminDashboardData = {
@@ -113,7 +128,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         house,
         tied_houses,
         totals,
-        status
+        status,
+        revealed_at
       )
     `
     )
@@ -167,6 +183,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       totals: parseTotals(assignment.totals),
       assignmentStatus,
       assignmentId: assignment.id,
+      revealedAt: assignment.revealed_at ?? null,
     });
   }
 
@@ -175,5 +192,30 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     submissions: rows,
     houseCounts,
     needsReviewCount,
+  };
+}
+
+export async function getCeremonyData(): Promise<CeremonyData | null> {
+  const dashboard = await getAdminDashboardData();
+  if (!dashboard.cycle) return null;
+
+  const members: CeremonyMember[] = dashboard.submissions
+    .filter(
+      (row): row is AdminSubmissionRow & { house: HouseId } =>
+        row.house !== null && row.assignmentStatus !== "needs_review"
+    )
+    .map((row) => ({
+      assignmentId: row.assignmentId,
+      submissionId: row.submissionId,
+      name: row.name,
+      house: row.house,
+      revealedAt: row.revealedAt,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return {
+    cycle: dashboard.cycle,
+    members,
+    unresolvedTieCount: dashboard.needsReviewCount,
   };
 }

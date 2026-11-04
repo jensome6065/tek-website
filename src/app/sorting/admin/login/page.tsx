@@ -10,17 +10,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+function safeNextPath(value: string | undefined): string {
+  if (value && value.startsWith("/sorting/")) return value;
+  return "/sorting/admin";
+}
+
 export default async function SortingAdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
+  const params = await searchParams;
+  const nextPath = safeNextPath(params.next);
+
   const session = await getSortingAdminSession();
   if (session) {
-    redirect("/sorting/admin");
+    redirect(nextPath);
   }
 
-  const params = await searchParams;
   const authConfigured = isSupabaseAuthConfigured();
 
   return (
@@ -50,7 +57,7 @@ export default async function SortingAdminLoginPage({
                   Sign-in link was invalid or expired. Request a new one.
                 </p>
               ) : null}
-              <AdminLoginForm />
+              <AdminLoginForm nextPath={nextPath} />
             </>
           )}
         </div>

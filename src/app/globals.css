@@ -129,6 +129,27 @@ body {
   }
 }
 
+@keyframes ceremony-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ceremony-reveal {
+  animation: ceremony-reveal 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceremony-reveal {
+    animation: none !important;
+  }
+}
+
 @keyframes logo-marquee-left {
   from {
     transform: translateX(0);

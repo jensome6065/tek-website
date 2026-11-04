@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
@@ -136,6 +137,9 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
               }
             >
               Finalize all provisional
+            </Button>
+            <Button asChild size="sm" variant="accent">
+              <Link href="/sorting/ceremony">Open ceremony</Link>
             </Button>
           </div>
         </div>

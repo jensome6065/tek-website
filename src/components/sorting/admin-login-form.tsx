@@ -15,7 +15,11 @@ const initialState: MagicLinkState = {
   message: "",
 };
 
-export function AdminLoginForm() {
+export function AdminLoginForm({
+  nextPath = "/sorting/admin",
+}: {
+  nextPath?: string;
+}) {
   const [state, formAction, pending] = useActionState(
     requestSortingAdminMagicLink,
     initialState
@@ -51,6 +55,8 @@ export function AdminLoginForm() {
       <p className="mt-2 text-muted leading-relaxed">
         Use your allowlisted email. We&apos;ll send a one-time magic link.
       </p>
+
+      <input type="hidden" name="next" value={nextPath} />
 
       <div className="mt-8 space-y-2">
         <Label htmlFor="admin-email">Email</Label>

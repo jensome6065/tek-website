@@ -55,10 +55,15 @@ export async function requestSortingAdminMagicLink(
     process.env.NEXT_PUBLIC_SITE_URL ??
     "http://localhost:3000";
 
+  const nextRaw = String(formData.get("next") ?? "/sorting/admin");
+  const nextPath = nextRaw.startsWith("/sorting/")
+    ? nextRaw
+    : "/sorting/admin";
+
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/sorting/admin`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
       shouldCreateUser: true,
     },
   });
