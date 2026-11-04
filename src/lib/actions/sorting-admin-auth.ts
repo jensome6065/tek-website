@@ -50,29 +50,34 @@ export async function requestSortingAdminMagicLink(
   }
 
   const headerStore = await headers();
+  const headerOrigin = headerStore.get("origin");
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+  // Prefer the configured site URL in production so redirects match Supabase allowlist.
   const origin =
-    headerStore.get("origin") ??
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    "http://localhost:3000";
+    process.env.NODE_ENV === "production"
+      ? siteUrl ?? headerOrigin ?? "https://umasstek.com"
+      : headerOrigin ?? siteUrl ?? "http://localhost:3000";
 
   const nextRaw = String(formData.get("next") ?? "/sorting/admin");
   const nextPath = nextRaw.startsWith("/sorting/")
     ? nextRaw
     : "/sorting/admin";
 
+  const emailRedirectTo = `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      emailRedirectTo,
       shouldCreateUser: true,
     },
   });
 
   if (error) {
-    console.error("Magic link error:", error.message);
+    console.error("Magic link error:", error.message, { emailRedirectTo });
     return {
       success: false,
-      message: "Could not send the magic link. Try again.",
+      message: `Could not send the magic link: ${error.message}`,
     };
   }
 
