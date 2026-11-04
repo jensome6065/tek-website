@@ -1,14 +1,10 @@
 "use server";
 
-import { sortingQuizContentV1 } from "@/lib/sorting/content/v1";
+import { getAssembledQuizVersion } from "@/lib/sorting/quiz-registry";
 import { persistSortingSubmission } from "@/lib/sorting/persist";
-import { sortingQuizV1 } from "@/lib/sorting/quiz/v1";
 import { scoreQuiz } from "@/lib/sorting/score";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import {
-  sortingSubmissionSchema,
-  type SortingSubmissionData,
-} from "@/lib/validations/sorting";
+import { parseSortingSubmission } from "@/lib/validations/sorting";
 
 export type SortingActionState = {
   success: boolean;
@@ -40,7 +36,7 @@ const successMessage =
   "You're in. Your house will be revealed at the sorting ceremony. Hang tight.";
 
 /**
- * Validates answers, scores server-side, and persists when Supabase is configured.
+ * Validates answers, scores with the submitted quiz version, and persists.
  * Never returns house assignment to the client.
  */
 export async function submitSortingQuiz(
@@ -61,27 +57,33 @@ export async function submitSortingQuiz(
     }
   }
 
-  const raw = {
+  const parsed = parseSortingSubmission({
     name: formData.get("name"),
     email: formData.get("email"),
-    quizContentId: formData.get("quizContentId") ?? sortingQuizContentV1.id,
+    quizContentId: formData.get("quizContentId"),
     answers: answersRaw,
-  };
-
-  const parsed = sortingSubmissionSchema.safeParse(raw);
+  });
 
   if (!parsed.success) {
-    const fieldErrors = parsed.error.flatten().fieldErrors;
     return {
       success: false,
       message: "Please fix the errors below.",
-      errors: flattenFieldErrors(fieldErrors),
+      errors: flattenFieldErrors(parsed.fieldErrors),
     };
   }
 
-  const data: SortingSubmissionData = parsed.data;
+  const { data } = parsed;
+  const quiz = getAssembledQuizVersion(data.quizContentId);
 
-  const scored = scoreQuiz(sortingQuizV1, data.answers);
+  if (!quiz) {
+    return {
+      success: false,
+      message: "This quiz version is unavailable.",
+      errors: { form: ["Unsupported quiz version."] },
+    };
+  }
+
+  const scored = scoreQuiz(quiz, data.answers);
   if (!scored.ok) {
     return {
       success: false,
@@ -100,7 +102,6 @@ export async function submitSortingQuiz(
       answeredCount: Object.keys(data.answers).length,
       needsEboardReview: scored.value.needsEboardReview,
       outcomeType: scored.value.outcome.type,
-      // House kept out of client responses; logged server-side for local testing only.
       house:
         scored.value.outcome.type === "assigned"
           ? scored.value.outcome.house
@@ -134,7 +135,10 @@ export async function submitSortingQuiz(
       };
     }
 
-    if (persisted.code === "no_open_cycle") {
+    if (
+      persisted.code === "no_open_cycle" ||
+      persisted.code === "version_mismatch"
+    ) {
       return {
         success: false,
         message: persisted.error,

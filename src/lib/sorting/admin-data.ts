@@ -12,6 +12,7 @@ export type SortingCycleSummary = {
   id: string;
   label: string;
   status: SortingCycleStatus;
+  quizVersionId: string;
   openedAt: string | null;
   closedAt: string | null;
   revealedAt: string | null;
@@ -90,7 +91,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   const { data: cycleRow } = await supabase
     .from("sorting_cycles")
-    .select("id, label, status, opened_at, closed_at, revealed_at")
+    .select(
+      "id, label, status, quiz_version_id, opened_at, closed_at, revealed_at"
+    )
     .in("status", ["open", "closed", "revealed"])
     .order("created_at", { ascending: false })
     .limit(1)
@@ -109,6 +112,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     id: cycleRow.id,
     label: cycleRow.label,
     status: cycleRow.status as SortingCycleStatus,
+    quizVersionId: cycleRow.quiz_version_id ?? "2026-v1",
     openedAt: cycleRow.opened_at,
     closedAt: cycleRow.closed_at,
     revealedAt: cycleRow.revealed_at,

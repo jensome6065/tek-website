@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
+  createSortingCycle,
   finalizeAllProvisionalAssignments,
   finalizeSortingAssignment,
   resetSortingSubmission,
@@ -15,9 +16,15 @@ import type {
   AdminSubmissionRow,
 } from "@/lib/sorting/admin-data";
 import { HOUSE_IDS } from "@/lib/sorting/constants";
+import {
+  listRegisteredQuizVersions,
+  type RegisteredQuizVersionId,
+} from "@/lib/sorting/content-catalog";
 import { formatHouseLabel, HOUSE_LABELS } from "@/lib/sorting/house-labels";
 import type { HouseId } from "@/lib/sorting/types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | "needs_review" | HouseId;
@@ -45,7 +52,12 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [message, setMessage] = useState<string>("");
+  const [newCycleLabel, setNewCycleLabel] = useState("");
+  const [newQuizVersion, setNewQuizVersion] = useState<RegisteredQuizVersionId>(
+    "2026-v1"
+  );
   const [pending, startTransition] = useTransition();
+  const quizVersions = listRegisteredQuizVersions();
 
   function run(action: () => Promise<{ success: boolean; message: string }>) {
     startTransition(async () => {
@@ -55,11 +67,75 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
     });
   }
 
+  const createCycleCard = (
+    <div className="rounded-3xl bg-card p-6 shadow-soft sm:p-8">
+      <h3 className="text-lg font-semibold text-dark-neutral">
+        Open a new sorting cycle
+      </h3>
+      <p className="mt-2 text-sm text-muted leading-relaxed">
+        Closes any currently open cycle, then opens a new one on the selected
+        quiz version. Do not edit old quiz modules after members have submitted;
+        register a new version instead.
+      </p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="cycle-label">Cycle label</Label>
+          <Input
+            id="cycle-label"
+            value={newCycleLabel}
+            onChange={(event) => setNewCycleLabel(event.target.value)}
+            placeholder="Fall 2027 Sorting"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="quiz-version">Quiz version</Label>
+          <select
+            id="quiz-version"
+            value={newQuizVersion}
+            onChange={(event) =>
+              setNewQuizVersion(event.target.value as RegisteredQuizVersionId)
+            }
+            className="flex h-11 w-full rounded-xl border border-border bg-card px-4 text-sm text-dark-neutral shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medium-blue"
+          >
+            {quizVersions.map((version) => (
+              <option key={version.id} value={version.id}>
+                {version.id} - {version.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <Button
+        type="button"
+        className="mt-5"
+        disabled={pending || newCycleLabel.trim().length < 3}
+        onClick={() =>
+          run(() =>
+            createSortingCycle({
+              label: newCycleLabel,
+              quizVersionId: newQuizVersion,
+            })
+          )
+        }
+      >
+        Create and open cycle
+      </Button>
+    </div>
+  );
+
   if (!data.cycle) {
     return (
-      <div className="rounded-3xl bg-card p-8 text-muted shadow-soft">
-        No sorting cycle found. Apply the Phase 3 migration and ensure a cycle
-        exists.
+      <div className="space-y-6">
+        <div className="rounded-3xl bg-card p-8 text-muted shadow-soft">
+          No sorting cycle found yet. Create one below (after running the Phase 7
+          migration that adds <code>quiz_version_id</code>).
+        </div>
+        {createCycleCard}
+        {message ? (
+          <p className="text-sm text-medium-blue" role="status">
+            {message}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -85,6 +161,11 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
               Status:{" "}
               <span className="font-medium text-dark-neutral">
                 {data.cycle.status}
+              </span>
+              {" · "}
+              Quiz:{" "}
+              <span className="font-medium text-dark-neutral">
+                {data.cycle.quizVersionId}
               </span>
               {" · "}
               {data.submissions.length} submissions
@@ -160,6 +241,8 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
           ))}
         </div>
       </div>
+
+      {createCycleCard}
 
       <div className="rounded-3xl bg-card p-6 shadow-soft sm:p-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

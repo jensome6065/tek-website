@@ -1,8 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { HOUSE_IDS } from "@/lib/sorting/constants";
 import { getSortingAdminSession } from "@/lib/sorting/admin-auth";
+import { HOUSE_IDS } from "@/lib/sorting/constants";
+import {
+  isRegisteredQuizVersionId,
+  type RegisteredQuizVersionId,
+} from "@/lib/sorting/content-catalog";
 import type { HouseId } from "@/lib/sorting/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -250,6 +254,57 @@ export async function completeSortingCeremony(
   return {
     success: true,
     message: "Ceremony complete. Cycle marked revealed.",
+  };
+}
+
+export async function createSortingCycle(input: {
+  label: string;
+  quizVersionId: RegisteredQuizVersionId;
+}): Promise<AdminActionResult> {
+  const gate = await requireAdminClient();
+  if (!gate.ok) return gate.result;
+
+  const label = input.label.trim();
+  if (label.length < 3) {
+    return { success: false, message: "Cycle label must be at least 3 characters." };
+  }
+
+  if (!isRegisteredQuizVersionId(input.quizVersionId)) {
+    return { success: false, message: "Unknown quiz version." };
+  }
+
+  const now = new Date().toISOString();
+
+  const { error: closeError } = await gate.supabase
+    .from("sorting_cycles")
+    .update({ status: "closed", closed_at: now })
+    .eq("status", "open");
+
+  if (closeError) {
+    console.error("Close open cycles failed:", closeError.message);
+    return {
+      success: false,
+      message: "Could not close the currently open cycle first.",
+    };
+  }
+
+  const { error } = await gate.supabase.from("sorting_cycles").insert({
+    label,
+    status: "open",
+    quiz_version_id: input.quizVersionId,
+    opened_at: now,
+  });
+
+  if (error) {
+    console.error("Create cycle failed:", error.message);
+    return { success: false, message: "Could not create the new sorting cycle." };
+  }
+
+  revalidateAdmin();
+  revalidatePath("/sorting");
+  return {
+    success: true,
+    message: `Opened "${label}" on quiz ${input.quizVersionId}.`,
   };
 }
 

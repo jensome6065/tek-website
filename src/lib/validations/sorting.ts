@@ -1,14 +1,10 @@
 import { z } from "zod";
 
-import { sortingQuizContentV1 } from "@/lib/sorting/content/v1";
-
-const questionIds = sortingQuizContentV1.questions.map((q) => q.id);
-const answerIdsByQuestion = Object.fromEntries(
-  sortingQuizContentV1.questions.map((question) => [
-    question.id,
-    question.options.map((option) => option.id),
-  ])
-) as Record<string, string[]>;
+import {
+  getPublicQuizContent,
+  isRegisteredQuizVersionId,
+} from "@/lib/sorting/content-catalog";
+import type { PublicQuizContent } from "@/lib/sorting/types";
 
 export const sortingIdentitySchema = z.object({
   name: z
@@ -24,9 +20,36 @@ export const sortingIdentitySchema = z.object({
     .transform((value) => value.toLowerCase()),
 });
 
-export const sortingAnswersSchema = z
-  .record(z.string(), z.string())
-  .superRefine((answers, ctx) => {
+export type SortingIdentityData = z.infer<typeof sortingIdentitySchema>;
+
+export type SortingSubmissionData = {
+  name: string;
+  email: string;
+  quizContentId: string;
+  answers: Record<string, string>;
+};
+
+export type SortingParseFailure = {
+  success: false;
+  fieldErrors: Record<string, string[] | undefined>;
+};
+
+export type SortingParseSuccess = {
+  success: true;
+  data: SortingSubmissionData;
+  content: PublicQuizContent;
+};
+
+export function createSortingAnswersSchema(content: PublicQuizContent) {
+  const questionIds = content.questions.map((q) => q.id);
+  const answerIdsByQuestion = Object.fromEntries(
+    content.questions.map((question) => [
+      question.id,
+      question.options.map((option) => option.id),
+    ])
+  ) as Record<string, string[]>;
+
+  return z.record(z.string(), z.string()).superRefine((answers, ctx) => {
     for (const questionId of questionIds) {
       const selected = answers[questionId];
       if (!selected) {
@@ -57,11 +80,56 @@ export const sortingAnswersSchema = z
       }
     }
   });
+}
 
-export const sortingSubmissionSchema = sortingIdentitySchema.extend({
-  quizContentId: z.literal(sortingQuizContentV1.id),
-  answers: sortingAnswersSchema,
-});
+export function createSortingSubmissionSchema(content: PublicQuizContent) {
+  return sortingIdentitySchema.extend({
+    quizContentId: z.literal(content.id),
+    answers: createSortingAnswersSchema(content),
+  });
+}
 
-export type SortingIdentityData = z.infer<typeof sortingIdentitySchema>;
-export type SortingSubmissionData = z.infer<typeof sortingSubmissionSchema>;
+export function parseSortingSubmission(
+  raw: unknown
+): SortingParseSuccess | SortingParseFailure {
+  const quizContentId =
+    raw &&
+    typeof raw === "object" &&
+    "quizContentId" in raw &&
+    typeof (raw as { quizContentId: unknown }).quizContentId === "string"
+      ? (raw as { quizContentId: string }).quizContentId
+      : null;
+
+  if (!quizContentId || !isRegisteredQuizVersionId(quizContentId)) {
+    return {
+      success: false,
+      fieldErrors: {
+        quizContentId: ["Unknown or unsupported quiz version."],
+      },
+    };
+  }
+
+  const content = getPublicQuizContent(quizContentId);
+  if (!content) {
+    return {
+      success: false,
+      fieldErrors: {
+        quizContentId: ["Quiz content missing for version."],
+      },
+    };
+  }
+
+  const parsed = createSortingSubmissionSchema(content).safeParse(raw);
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  return {
+    success: true,
+    data: parsed.data,
+    content,
+  };
+}

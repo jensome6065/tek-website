@@ -6,9 +6,21 @@ import type { SortingSubmissionData } from "@/lib/validations/sorting";
 
 export type PersistSortingResult =
   | { ok: true; submissionId: string }
-  | { ok: false; code: "duplicate" | "no_open_cycle" | "storage_error"; error: string };
+  | {
+      ok: false;
+      code:
+        | "duplicate"
+        | "no_open_cycle"
+        | "version_mismatch"
+        | "storage_error";
+      error: string;
+    };
 
-type OpenCycleRow = { id: string; status: string };
+type OpenCycleRow = {
+  id: string;
+  status: string;
+  quiz_version_id: string;
+};
 
 export async function persistSortingSubmission(input: {
   supabase: SupabaseClient;
@@ -19,7 +31,7 @@ export async function persistSortingSubmission(input: {
 
   const { data: cycle, error: cycleError } = await supabase
     .from("sorting_cycles")
-    .select("id, status")
+    .select("id, status, quiz_version_id")
     .eq("status", "open")
     .maybeSingle<OpenCycleRow>();
 
@@ -39,11 +51,20 @@ export async function persistSortingSubmission(input: {
     };
   }
 
+  if (cycle.quiz_version_id !== data.quizContentId) {
+    return {
+      ok: false,
+      code: "version_mismatch",
+      error:
+        "This quiz version is not active for the open sorting cycle. Refresh and try again.",
+    };
+  }
+
   const { data: submission, error: submissionError } = await supabase
     .from("sorting_submissions")
     .insert({
       cycle_id: cycle.id,
-      quiz_version_id: data.quizContentId,
+      quiz_version_id: cycle.quiz_version_id,
       name: data.name,
       email: data.email,
     })

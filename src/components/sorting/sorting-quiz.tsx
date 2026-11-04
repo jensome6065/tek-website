@@ -5,8 +5,10 @@ import {
   submitSortingQuiz,
   type SortingActionState,
 } from "@/lib/actions/sorting";
-import { sortingQuizContentV1 } from "@/lib/sorting/content/v1";
-import type { AnswerSelectionMap } from "@/lib/sorting/types";
+import type {
+  AnswerSelectionMap,
+  PublicQuizContent,
+} from "@/lib/sorting/types";
 import { DinoSprite } from "@/components/shared/dino-sprite";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,9 +23,8 @@ const initialState: SortingActionState = {
   message: "",
 };
 
-const totalQuestions = sortingQuizContentV1.questions.length;
-
-export function SortingQuiz() {
+export function SortingQuiz({ content }: { content: PublicQuizContent }) {
+  const totalQuestions = content.questions.length;
   const [step, setStep] = useState<Step>("identity");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -173,7 +174,7 @@ export function SortingQuiz() {
     );
   }
 
-  const question = sortingQuizContentV1.questions[questionIndex]!;
+  const question = content.questions[questionIndex]!;
   const selected = answers[question.id];
   const isLast = questionIndex === totalQuestions - 1;
   const progress = ((questionIndex + 1) / totalQuestions) * 100;
@@ -293,7 +294,7 @@ export function SortingQuiz() {
             <input
               type="hidden"
               name="quizContentId"
-              value={sortingQuizContentV1.id}
+              value={content.id}
             />
             <input
               type="hidden"

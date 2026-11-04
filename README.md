@@ -43,6 +43,15 @@ Without `RESEND_API_KEY`, the contact form still validates and shows success (su
 
 Without Supabase env vars, `/sorting` still validates and scores server-side, then logs the result (house is never returned to the browser). Apply SQL files under `supabase/migrations/` before enabling persistence/auth in production. Insert e-board emails into `sorting_admins` for `/sorting/admin` access.
 
+### House sorting (officers)
+
+1. Apply all `supabase/migrations/*.sql` files in order.
+2. Add allowlisted emails to `sorting_admins`.
+3. Open `/sorting/admin`, confirm the cycle quiz version (e.g. `2026-v1`).
+4. Share the `/sorting` QR during the meeting; close submissions when done.
+5. Resolve ties, then run `/sorting/ceremony`.
+6. **Next year:** add new content/scoring modules, register them in `content-catalog.ts` + `quiz-registry.ts`, then use **Open a new sorting cycle** in admin. Do not edit `2026-v1` after real submissions exist.
+
 ## Project structure
 
 ```
