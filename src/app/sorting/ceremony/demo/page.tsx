@@ -27,7 +27,8 @@ const DEMO_MEMBERS: [string, HouseId][] = [
 
 /**
  * Local-only rehearsal of /sorting/ceremony with fake members. Reveals are
- * not saved. Returns 404 in production builds.
+ * not saved. In production the middleware returns a 404 before this runs;
+ * notFound() here is a second guard.
  */
 export default function SortingCeremonyDemoPage() {
   if (process.env.NODE_ENV === "production") notFound();
