@@ -6,10 +6,12 @@ import {
   type RegisteredQuizVersionId,
 } from "@/lib/sorting/content-catalog";
 import { sortingQuizV1 } from "@/lib/sorting/quiz/v1";
+import { sortingQuizV2 } from "@/lib/sorting/quiz/v2";
 import type { QuizVersion } from "@/lib/sorting/types";
 
 const ASSEMBLED_BY_VERSION: Record<RegisteredQuizVersionId, QuizVersion> = {
   "2026-v1": sortingQuizV1,
+  "2026-v2": sortingQuizV2,
 };
 
 /**

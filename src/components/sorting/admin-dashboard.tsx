@@ -17,6 +17,7 @@ import type {
 } from "@/lib/sorting/admin-data";
 import { HOUSE_IDS } from "@/lib/sorting/constants";
 import {
+  DEFAULT_QUIZ_VERSION_ID,
   listRegisteredQuizVersions,
   type RegisteredQuizVersionId,
 } from "@/lib/sorting/content-catalog";
@@ -54,7 +55,7 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
   const [message, setMessage] = useState<string>("");
   const [newCycleLabel, setNewCycleLabel] = useState("");
   const [newQuizVersion, setNewQuizVersion] = useState<RegisteredQuizVersionId>(
-    "2026-v1"
+    DEFAULT_QUIZ_VERSION_ID
   );
   const [pending, startTransition] = useTransition();
   const quizVersions = listRegisteredQuizVersions();

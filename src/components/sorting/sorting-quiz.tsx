@@ -87,7 +87,7 @@ export function SortingQuiz({ content }: { content: PublicQuizContent }) {
         </h2>
         <p className="mt-2 text-muted leading-relaxed">
           Enter your name and UMass email. You&apos;ll answer {totalQuestions}{" "}
-          questions (about 10-15 minutes). Your house stays secret until the
+          questions (about 5-10 minutes). Your house stays secret until the
           ceremony.
         </p>
 

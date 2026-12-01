@@ -1,4 +1,5 @@
 import { sortingQuizContentV1 } from "@/lib/sorting/content/v1";
+import { sortingQuizContentV2 } from "@/lib/sorting/content/v2";
 import type { PublicQuizContent } from "@/lib/sorting/types";
 
 /**
@@ -7,11 +8,12 @@ import type { PublicQuizContent } from "@/lib/sorting/types";
  */
 export const PUBLIC_QUIZ_BY_VERSION = {
   "2026-v1": sortingQuizContentV1,
+  "2026-v2": sortingQuizContentV2,
 } as const;
 
 export type RegisteredQuizVersionId = keyof typeof PUBLIC_QUIZ_BY_VERSION;
 
-export const DEFAULT_QUIZ_VERSION_ID: RegisteredQuizVersionId = "2026-v1";
+export const DEFAULT_QUIZ_VERSION_ID: RegisteredQuizVersionId = "2026-v2";
 
 export function isRegisteredQuizVersionId(
   value: string
