@@ -16,6 +16,7 @@ import Image from "next/image";
 import { DinoSprite } from "@/components/shared/dino-sprite";
 import { PictureRowOptions } from "@/components/sorting/picture-row-options";
 import {
+  MONEY_SIZES,
   MoneyRain,
   PhotoZoomIntro,
   PopOutKissIntro,
@@ -100,6 +101,8 @@ export function SortingQuiz({ content }: { content: PublicQuizContent }) {
   const transitionTimer = useRef<number | undefined>(undefined);
   const afterOutro = useRef<(() => void) | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // Videos preloaded at quiz start (kept referenced so they aren't dropped).
+  const preloadedVideos = useRef<HTMLVideoElement[]>([]);
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
     submitSortingQuiz,
@@ -216,6 +219,17 @@ export function SortingQuiz({ content }: { content: PublicQuizContent }) {
                 // Warm the cache so pictures are ready when their question comes.
                 for (const url of order.flatMap(imagesFor)) {
                   new window.Image().src = url;
+                }
+                // Start fetching/decoding videos now, so a video question
+                // doesn't freeze the screen when it appears.
+                for (const entry of order) {
+                  if (entry.media?.kind !== "video") continue;
+                  const video = document.createElement("video");
+                  video.preload = "auto";
+                  video.muted = true;
+                  video.src = entry.media.src;
+                  video.load();
+                  preloadedVideos.current.push(video);
                 }
                 setQuestionIndex(0);
                 setStep("questions");
@@ -535,6 +549,19 @@ export function SortingQuiz({ content }: { content: PublicQuizContent }) {
           }}
         />
       )}
+
+      {/* Pre-draw the money emoji at the rain's sizes so the first rain
+          doesn't hitch (near-invisible; fully transparent text may be skipped). */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-0 left-0 flex opacity-[0.01]"
+      >
+        {MONEY_SIZES.map((size) => (
+          <span key={size} style={{ fontSize: size }}>
+            💵
+          </span>
+        ))}
+      </div>
 
       {/* Progress: a line along the bottom with the dino at its tip. */}
       <div

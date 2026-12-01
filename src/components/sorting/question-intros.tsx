@@ -1,12 +1,49 @@
 "use client";
 
 import Image from "next/image";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import type { QuestionIntro } from "@/lib/sorting/types";
 import { cn } from "@/lib/utils";
 
+/** Extra time after an intro's expected length before the safety net fires. */
+const FALLBACK_SLACK_MS = 4000;
+
+/**
+ * Returns a `finish` that calls onDone exactly once: when the animation
+ * reports it ended, or after `expectedMs` + slack as a safety net (e.g. a
+ * phone paused animations in the background), so nobody gets stuck.
+ */
+function useFinishOnce(onDone: () => void, expectedMs: number) {
+  const doneRef = useRef(false);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
+  const finish = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    onDoneRef.current();
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(finish, expectedMs + FALLBACK_SLACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [finish, expectedMs]);
+  return finish;
+}
+
 const BILL_COUNT = 30;
+/**
+ * Bills use a few fixed sizes (not random ones) so the emoji is drawn only a
+ * few times; the quiz pre-draws these sizes so the rain starts without a hitch.
+ */
+export const MONEY_SIZES = [30, 38, 46] as const;
 const RAIN_MS = 4200;
 
 type Bill = {
@@ -26,7 +63,7 @@ function makeBills(): Bill[] {
     left: Math.random() * 100,
     delay: Math.random() * 1100,
     duration: 1900 + Math.random() * 1300,
-    size: 26 + Math.random() * 22,
+    size: MONEY_SIZES[Math.floor(Math.random() * MONEY_SIZES.length)]!,
     spin: (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 300),
     sway: 12 + Math.random() * 26,
   }));
@@ -95,6 +132,7 @@ export function PhotoZoomIntro({
   intro: Extract<QuestionIntro, { kind: "photo-zoom" }>;
   onDone: () => void;
 }) {
+  const finish = useFinishOnce(onDone, intro.finish === "black" ? 3600 : 3200);
   const [loaded, setLoaded] = useState(false);
   const style = {
     transformOrigin: `${intro.focusX}% ${intro.focusY}%`,
@@ -118,8 +156,8 @@ export function PhotoZoomIntro({
           unoptimized
           priority
           onLoad={() => setLoaded(true)}
-          onError={onDone}
-          onAnimationEnd={onDone}
+          onError={finish}
+          onAnimationEnd={finish}
           className={cn(
             "h-auto max-h-[80vh] w-auto max-w-[92vw]",
             loaded ? "photo-zoom-black" : "opacity-0"
@@ -150,8 +188,8 @@ export function PhotoZoomIntro({
         unoptimized
         priority
         onLoad={() => setLoaded(true)}
-        onError={onDone}
-        onAnimationEnd={onDone}
+        onError={finish}
+        onAnimationEnd={finish}
         // Image box matches the image's aspect, so % origin hits the focus point.
         className={
           loaded ? "photo-zoom h-full w-auto" : "h-full w-auto opacity-0"
@@ -172,7 +210,7 @@ const HEART_PATH =
 
 /**
  * Photo → person steps out of it → a single heart outline draws itself
- * around their face → everything fades away (≈4.6s), then onDone.
+ * around their face → everything fades away (≈4.6s), then finish.
  */
 export function PopOutKissIntro({
   intro,
@@ -181,6 +219,7 @@ export function PopOutKissIntro({
   intro: Extract<QuestionIntro, { kind: "pop-out-kiss" }>;
   onDone: () => void;
 }) {
+  const finish = useFinishOnce(onDone, 4600);
   const [loadedCount, setLoadedCount] = useState(0);
   const ready = loadedCount >= 2;
   const markLoaded = () => setLoadedCount((count) => count + 1);
@@ -194,7 +233,7 @@ export function PopOutKissIntro({
       aria-hidden="true"
       onAnimationEnd={(event) => {
         // Children animate too; only the layer's own fade-out ends the intro.
-        if (event.target === event.currentTarget) onDone();
+        if (event.target === event.currentTarget) finish();
       }}
       className={cn(
         "fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-black",
@@ -217,7 +256,7 @@ export function PopOutKissIntro({
             priority
             sizes="64vw"
             onLoad={markLoaded}
-            onError={onDone}
+            onError={finish}
             className={cn("object-cover", ready && "pop-photo")}
           />
         </div>
@@ -231,7 +270,7 @@ export function PopOutKissIntro({
           priority
           sizes="90vw"
           onLoad={markLoaded}
-          onError={onDone}
+          onError={finish}
           className={cn("object-cover", ready ? "pop-cutout" : "opacity-0")}
           style={{
             transformOrigin: "50% 100%",
@@ -274,7 +313,7 @@ export function PopOutKissIntro({
 
 /**
  * Picture appears full screen on black and zooms in until it disappears
- * (≈2.4s); onDone lets the question and options fade in.
+ * (≈2.4s); finish lets the question and options fade in.
  */
 export function ZoomAwayIntro({
   intro,
@@ -283,6 +322,7 @@ export function ZoomAwayIntro({
   intro: Extract<QuestionIntro, { kind: "zoom-away" }>;
   onDone: () => void;
 }) {
+  const finish = useFinishOnce(onDone, 2400);
   const [loaded, setLoaded] = useState(false);
 
   return createPortal(
@@ -298,8 +338,8 @@ export function ZoomAwayIntro({
         unoptimized
         priority
         onLoad={() => setLoaded(true)}
-        onError={onDone}
-        onAnimationEnd={onDone}
+        onError={finish}
+        onAnimationEnd={finish}
         className={cn(
           "h-auto max-h-[75vh] w-auto max-w-[min(90vw,640px)] rounded-3xl",
           loaded ? "zoom-away" : "opacity-0"
@@ -321,6 +361,7 @@ export function SlideshowIntro({
   intro: Extract<QuestionIntro, { kind: "slideshow" }>;
   onDone: () => void;
 }) {
+  const finish = useFinishOnce(onDone, intro.slides.length * 2400 + 700);
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const finished = index >= intro.slides.length;
@@ -335,7 +376,7 @@ export function SlideshowIntro({
     <div
       aria-hidden="true"
       onAnimationEnd={(event) => {
-        if (finished && event.target === event.currentTarget) onDone();
+        if (finished && event.target === event.currentTarget) finish();
       }}
       className={cn(
         "fixed inset-0 z-[70] flex items-center justify-center bg-black p-6",

@@ -609,6 +609,9 @@ html.dino-cursor-active label {
   }
 }
 
+.pop-layer {
+  animation: pop-layer 4.6s ease-in-out both;
+}
 
 .pop-photo {
   animation: pop-photo 4.6s ease-out both;
