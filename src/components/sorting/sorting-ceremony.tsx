@@ -1,34 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import {
   completeSortingCeremony,
   revealSortingAssignment,
 } from "@/lib/actions/sorting-admin";
 import type { CeremonyData, CeremonyMember } from "@/lib/sorting/admin-data";
 import { HOUSE_IDS } from "@/lib/sorting/constants";
-import { HOUSE_LABELS } from "@/lib/sorting/house-labels";
+import { HOUSES } from "@/lib/sorting/house-labels";
 import type { HouseId } from "@/lib/sorting/types";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { Button } from "@/components/ui/button";
+import { DinoSprite } from "@/components/shared/dino-sprite";
 import { cn } from "@/lib/utils";
 
-type Phase = "intro" | "reveal" | "rosters" | "done";
-
-const HOUSE_ACCENT: Record<HouseId, string> = {
-  analysts: "from-[#2b3c67] to-[#4a5f94]",
-  diplomats: "from-[#881c1c] to-[#a83535]",
-  sentinels: "from-[#211f33] to-[#3a3650]",
-  explorers: "from-[#4a5f94] to-[#99b6df]",
-};
+type Phase = "intro" | "houses" | "reveal" | "rosters" | "done";
 
 function firstPendingIndex(members: CeremonyMember[]): number {
   const idx = members.findIndex((member) => !member.revealedAt);
   return idx === -1 ? members.length : idx;
 }
 
-export function SortingCeremony({ data }: { data: CeremonyData }) {
+export function SortingCeremony({
+  data,
+  demo = false,
+}: {
+  data: CeremonyData;
+  /** Practice mode: nothing is saved (no reveals, no cycle completion). */
+  demo?: boolean;
+}) {
+  const exitHref = demo ? "/sorting" : "/sorting/admin";
   const prefersReducedMotion = usePrefersReducedMotion();
   const members = data.members;
   const [phase, setPhase] = useState<Phase>("intro");
@@ -70,17 +77,21 @@ export function SortingCeremony({ data }: { data: CeremonyData }) {
     return map;
   }, [members, revealedIds]);
 
-  const persistReveal = useCallback((assignmentId: string) => {
-    setRevealedIds((prev) => {
-      const next = new Set(prev);
-      next.add(assignmentId);
-      return next;
-    });
-    startTransition(async () => {
-      const result = await revealSortingAssignment(assignmentId);
-      if (!result.success) setMessage(result.message);
-    });
-  }, []);
+  const persistReveal = useCallback(
+    (assignmentId: string) => {
+      setRevealedIds((prev) => {
+        const next = new Set(prev);
+        next.add(assignmentId);
+        return next;
+      });
+      if (demo) return;
+      startTransition(async () => {
+        const result = await revealSortingAssignment(assignmentId);
+        if (!result.success) setMessage(result.message);
+      });
+    },
+    [demo]
+  );
 
   const showHouse = useCallback(() => {
     if (!current || houseVisible) return;
@@ -107,43 +118,49 @@ export function SortingCeremony({ data }: { data: CeremonyData }) {
     }
     setIndex(nextIndex);
     setHouseVisible(revealedIds.has(members[nextIndex]!.assignmentId));
-  }, [
-    current,
-    houseVisible,
-    showHouse,
-    index,
-    members,
-    revealedIds,
-  ]);
+  }, [current, houseVisible, showHouse, index, members, revealedIds]);
 
-  useEffect(() => {
-    if (phase !== "reveal") return;
-
-    function onKey(event: KeyboardEvent) {
-      if (
-        event.key === " " ||
-        event.key === "Enter" ||
-        event.key === "ArrowRight"
-      ) {
-        event.preventDefault();
-        goNext();
-      }
-    }
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [phase, goNext]);
-
-  function startCeremony() {
+  /** Houses screen → one-at-a-time reveals (or straight to rosters). */
+  const startReveals = useCallback(() => {
     if (members.length === 0 || index >= members.length) {
       setPhase("rosters");
       return;
     }
     setHouseVisible(false);
     setPhase("reveal");
+  }, [index, members.length]);
+
+  useEffect(() => {
+    if (phase !== "houses" && phase !== "reveal") return;
+
+    function onKey(event: KeyboardEvent) {
+      // Space/Enter/→ on a keyboard; PageDown is what presentation clickers send.
+      if (
+        event.key === " " ||
+        event.key === "Enter" ||
+        event.key === "ArrowRight" ||
+        event.key === "PageDown"
+      ) {
+        event.preventDefault();
+        if (phase === "houses") startReveals();
+        else goNext();
+      }
+    }
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, goNext, startReveals]);
+
+  /** Intro → the four houses and their founders. */
+  function startCeremony() {
+    setPhase("houses");
   }
 
   function finishCeremony() {
+    if (demo) {
+      setPhase("done");
+      return;
+    }
     startTransition(async () => {
       const result = await completeSortingCeremony(data.cycle.id);
       setMessage(result.message);
@@ -152,20 +169,27 @@ export function SortingCeremony({ data }: { data: CeremonyData }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#0c0b12] text-[#f4f3ef]">
-      <div className="mx-auto flex min-h-full max-w-5xl flex-col px-6 py-8 sm:px-10 sm:py-12">
-        <div className="flex items-center justify-between gap-4 text-sm text-white/60">
-          <p>{data.cycle.label}</p>
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-black text-white">
+      <div className="mx-auto flex min-h-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
+        <div className="flex items-center justify-between gap-4 text-sm text-white/40">
+          <p className="lowercase">
+            {data.cycle.label}
+            {demo && (
+              <span className="ml-2 rounded-full border border-white/15 px-2 py-0.5 text-xs">
+                demo · nothing is saved
+              </span>
+            )}
+          </p>
           <Link
-            href="/sorting/admin"
-            className="rounded-full border border-white/15 px-3 py-1.5 hover:border-white/40 hover:text-white"
+            href={exitHref}
+            className="rounded-full px-3 py-1.5 transition-colors hover:text-white"
           >
-            Exit to admin
+            exit
           </Link>
         </div>
 
         {data.unresolvedTieCount > 0 && phase === "intro" ? (
-          <p className="mt-4 rounded-2xl border border-[#e07878]/40 bg-[#e07878]/10 px-4 py-3 text-sm text-[#e07878]">
+          <p className="mt-4 rounded-2xl border border-red-400/40 px-4 py-3 text-sm text-red-400">
             {data.unresolvedTieCount} submission
             {data.unresolvedTieCount === 1 ? "" : "s"} still need tie review in
             admin before they can appear here.
@@ -173,143 +197,172 @@ export function SortingCeremony({ data }: { data: CeremonyData }) {
         ) : null}
 
         {message ? (
-          <p className="mt-4 text-sm text-[#99b6df]" role="status">
+          <p className="mt-4 text-sm text-red-400" role="status">
             {message}
           </p>
         ) : null}
 
         {phase === "intro" ? (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-[#99b6df]">
-              TEK House Sorting
+            <div className="quiz-fade-in">
+              <DinoSprite size={56} tone="inherit" className="!bg-white" />
+            </div>
+            <p
+              style={{ animationDelay: "150ms" }}
+              className="quiz-fade-in mt-8 text-sm tracking-[0.3em] text-white/50"
+            >
+              tek house sorting
             </p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">
-              The ceremony
+            <h1
+              style={{ animationDelay: "300ms" }}
+              className="quiz-fade-in mt-3 text-5xl font-semibold tracking-tight sm:text-7xl"
+            >
+              the ceremony
             </h1>
-            <p className="mt-4 max-w-xl text-lg text-white/70">
+            <p
+              style={{ animationDelay: "450ms" }}
+              className="quiz-fade-in mt-5 text-lg text-white/50"
+            >
               {members.length} members ready
               {pendingCount < members.length
-                ? ` (${pendingCount} left to reveal)`
+                ? ` · ${pendingCount} left to reveal`
                 : ""}
-              . Use Space or Next for each reveal. Fullscreen (F11) works best on
-              a projector.
             </p>
-            <Button
+            <button
               type="button"
-              size="lg"
-              className="mt-10"
               onClick={startCeremony}
+              style={{ animationDelay: "600ms" }}
+              className="quiz-fade-in mt-12 rounded-full bg-white px-10 py-4 text-base font-semibold text-black transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
-              {pendingCount === 0 ? "View rosters" : "Begin reveals"}
-            </Button>
+              begin
+            </button>
+          </div>
+        ) : null}
+
+        {phase === "houses" ? (
+          // Founders screen; click anywhere (or a key) continues to reveals.
+          <div
+            onClick={startReveals}
+            className="flex flex-1 cursor-pointer select-none flex-col justify-center py-10"
+          >
+            <h2 className="quiz-fade-in text-center text-4xl font-semibold tracking-tight sm:text-6xl">
+              four houses. four founders.
+            </h2>
+            <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {HOUSE_IDS.map((house, houseIndex) => (
+                <section
+                  key={house}
+                  style={{ animationDelay: `${700 + houseIndex * 600}ms` }}
+                  className="quiz-fade-in border-t border-white/25 pt-6"
+                >
+                  <p className="text-sm lowercase tracking-wide text-white/50">
+                    house of {HOUSES[house].founder}
+                  </p>
+                  <h3 className="mt-2 text-4xl font-semibold lowercase tracking-tight sm:text-5xl">
+                    {HOUSES[house].name}
+                  </h3>
+                  <p className="mt-4 leading-relaxed text-white/60">
+                    {HOUSES[house].description}
+                  </p>
+                </section>
+              ))}
+            </div>
           </div>
         ) : null}
 
         {phase === "reveal" && current ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <p className="text-sm uppercase tracking-[0.2em] text-white/50">
+          // No on-screen controls: a click anywhere (or a key) advances.
+          <div
+            onClick={() => {
+              if (!pending) goNext();
+            }}
+            className="flex flex-1 cursor-pointer select-none flex-col items-center justify-center text-center"
+          >
+            <p className="text-sm tracking-[0.3em] text-white/30">
               {index + 1} / {members.length}
             </p>
-            <h2 className="mt-6 text-4xl font-semibold tracking-tight sm:text-6xl lg:text-7xl">
+            <h2
+              key={current.assignmentId}
+              className="quiz-fade-in mt-6 text-5xl font-semibold tracking-tight sm:text-7xl lg:text-8xl"
+            >
               {current.name}
             </h2>
 
-            <div className="mt-10 min-h-[7rem]">
+            <div className="mt-12 min-h-[10rem]">
               {houseVisible ? (
                 <div
-                  className={cn(
-                    "inline-flex flex-col items-center rounded-3xl bg-gradient-to-br px-10 py-6 shadow-elevated",
-                    HOUSE_ACCENT[current.house],
-                    !prefersReducedMotion && "ceremony-reveal"
-                  )}
+                  key={`${current.assignmentId}-house`}
+                  className={cn(!prefersReducedMotion && "ceremony-reveal")}
                 >
-                  <p className="text-sm uppercase tracking-[0.2em] text-white/80">
-                    Sorted into
+                  <p className="text-sm tracking-[0.3em] text-white/50">
+                    welcome to
                   </p>
-                  <p className="mt-2 text-3xl font-semibold sm:text-5xl">
-                    {HOUSE_LABELS[current.house]}
+                  <p className="mt-3 text-6xl font-semibold lowercase tracking-tight sm:text-8xl">
+                    {HOUSES[current.house].name}
+                  </p>
+                  <p className="mt-4 lowercase text-white/50">
+                    house of {HOUSES[current.house].founder}
                   </p>
                 </div>
-              ) : (
-                <p className="text-lg text-white/45">
-                  Press Space or Next to reveal
-                </p>
-              )}
-            </div>
-
-            <div className="mt-12 flex flex-wrap justify-center gap-3">
-              <Button
-                type="button"
-                size="lg"
-                disabled={pending}
-                onClick={goNext}
-              >
-                {!houseVisible
-                  ? "Reveal house"
-                  : index + 1 >= members.length
-                    ? "See rosters"
-                    : "Next member"}
-              </Button>
+              ) : null}
             </div>
           </div>
         ) : null}
 
         {phase === "rosters" || phase === "done" ? (
-          <div className="flex flex-1 flex-col py-8">
-            <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-5xl">
-              {phase === "done" ? "Houses revealed" : "House rosters"}
+          <div className="flex flex-1 flex-col justify-center py-10">
+            <h2 className="quiz-fade-in text-center text-4xl font-semibold tracking-tight sm:text-6xl">
+              the houses
             </h2>
-            <p className="mt-3 text-center text-white/60">
-              {revealedIds.size} revealed
+            <p className="quiz-fade-in mt-3 text-center text-white/40">
+              {phase === "done"
+                ? "ceremony complete"
+                : `${revealedIds.size} revealed`}
             </p>
 
-            <div className="mt-10 grid gap-6 sm:grid-cols-2">
-              {HOUSE_IDS.map((house) => (
-                <div
+            <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {HOUSE_IDS.map((house, houseIndex) => (
+                <section
                   key={house}
-                  className="rounded-3xl border border-white/10 bg-white/5 p-6"
+                  style={{ animationDelay: `${200 + houseIndex * 150}ms` }}
+                  className="quiz-fade-in border-t border-white/25 pt-6"
                 >
-                  <div
-                    className={cn(
-                      "inline-flex rounded-full bg-gradient-to-r px-4 py-1.5 text-sm font-medium",
-                      HOUSE_ACCENT[house]
-                    )}
-                  >
-                    {HOUSE_LABELS[house]}
-                  </div>
-                  <ul className="mt-5 space-y-2">
+                  <h3 className="text-3xl font-semibold lowercase tracking-tight sm:text-4xl">
+                    {HOUSES[house].name}
+                  </h3>
+                  <p className="mt-1 text-sm lowercase text-white/40">
+                    house of {HOUSES[house].founder}
+                  </p>
+                  <ul className="mt-5 space-y-1.5">
                     {rosters[house].length === 0 ? (
-                      <li className="text-white/40">No members yet</li>
+                      <li className="text-white/30">no members yet</li>
                     ) : (
                       rosters[house].map((member) => (
                         <li
                           key={member.assignmentId}
-                          className="text-lg text-white/90"
+                          className="text-lg text-white/85"
                         >
                           {member.name}
                         </li>
                       ))
                     )}
                   </ul>
-                </div>
+                </section>
               ))}
             </div>
 
-            <div className="mt-10 flex flex-wrap justify-center gap-3">
-              {phase === "rosters" ? (
-                <Button
+            {phase === "rosters" ? (
+              <div className="mt-14 flex justify-center">
+                <button
                   type="button"
-                  size="lg"
                   disabled={pending}
                   onClick={finishCeremony}
+                  className="rounded-full bg-white px-10 py-4 text-base font-semibold text-black transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-40"
                 >
-                  Mark ceremony complete
-                </Button>
-              ) : null}
-              <Button asChild variant="secondary" size="lg">
-                <Link href="/sorting/admin">Back to admin</Link>
-              </Button>
-            </div>
+                  complete ceremony
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

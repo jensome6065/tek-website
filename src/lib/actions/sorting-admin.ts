@@ -316,6 +316,24 @@ export async function setSortingCycleStatus(input: {
   if (!gate.ok) return gate.result;
 
   if (input.status === "open") {
+    // Never reopen a cycle whose quiz version isn't in this build (e.g. the
+    // retired 2026-v1): students would finish the quiz and then be rejected.
+    const { data: target, error: targetError } = await gate.supabase
+      .from("sorting_cycles")
+      .select("quiz_version_id")
+      .eq("id", input.cycleId)
+      .maybeSingle<{ quiz_version_id: string }>();
+
+    if (targetError || !target) {
+      return { success: false, message: "Could not find that cycle." };
+    }
+    if (!isRegisteredQuizVersionId(target.quiz_version_id)) {
+      return {
+        success: false,
+        message: `This cycle uses quiz ${target.quiz_version_id}, which has been retired. Open a new cycle instead.`,
+      };
+    }
+
     const { error: closeOthersError } = await gate.supabase
       .from("sorting_cycles")
       .update({ status: "closed", closed_at: new Date().toISOString() })

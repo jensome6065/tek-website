@@ -16,12 +16,19 @@ export type ActiveSortingCycle = {
 
 /**
  * Open cycle + public quiz content for the participant quiz page.
- * Falls back to default V1 content when Supabase is unset (local UI only).
+ * Falls back to the default version's content when Supabase is unset
+ * (local UI only).
  */
 export async function getActiveSortingQuiz(): Promise<{
   cycle: ActiveSortingCycle | null;
   content: PublicQuizContent;
   open: boolean;
+  /**
+   * Set when a cycle is open but its quiz version isn't in this build (e.g.
+   * a retired version). The quiz must not run: submissions would be
+   * rejected at the end with a version mismatch.
+   */
+  unsupportedVersion?: string;
 }> {
   const fallbackContent = getPublicQuizContent(DEFAULT_QUIZ_VERSION_ID)!;
   const supabase = createSupabaseAdminClient();
@@ -48,8 +55,18 @@ export async function getActiveSortingQuiz(): Promise<{
     };
   }
 
-  const content =
-    getPublicQuizContent(cycle.quiz_version_id) ?? fallbackContent;
+  const content = getPublicQuizContent(cycle.quiz_version_id);
+  if (!content) {
+    console.error(
+      `Open sorting cycle ${cycle.id} uses quiz version "${cycle.quiz_version_id}", which this build does not include. Open a new cycle in /sorting/admin.`
+    );
+    return {
+      cycle: null,
+      content: fallbackContent,
+      open: false,
+      unsupportedVersion: cycle.quiz_version_id,
+    };
+  }
 
   return {
     cycle: {

@@ -2,8 +2,8 @@ import {
   ANSWER_POINT_TOTAL,
   HOUSE_IDS,
   IMPORTANCE_WEIGHTS,
+  MIN_QUESTIONS_PER_QUIZ,
   OPTIONS_PER_QUESTION,
-  QUESTIONS_PER_QUIZ,
 } from "@/lib/sorting/constants";
 import type {
   AnswerSelectionMap,
@@ -86,9 +86,9 @@ export function validatePublicQuizContent(
   if (!Number.isInteger(content.revision) || content.revision < 1) {
     return err("Quiz revision must be an integer >= 1.");
   }
-  if (content.questions.length !== QUESTIONS_PER_QUIZ) {
+  if (content.questions.length < MIN_QUESTIONS_PER_QUIZ) {
     return err(
-      `Quiz must have exactly ${QUESTIONS_PER_QUIZ} questions (received ${content.questions.length}).`
+      `Quiz must have at least ${MIN_QUESTIONS_PER_QUIZ} questions (received ${content.questions.length}).`
     );
   }
 

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { DEFAULT_QUIZ_VERSION_ID } from "@/lib/sorting/content-catalog";
+
 import { HOUSE_IDS } from "@/lib/sorting/constants";
 import type { HouseId, HouseScoreVector } from "@/lib/sorting/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -112,7 +114,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     id: cycleRow.id,
     label: cycleRow.label,
     status: cycleRow.status as SortingCycleStatus,
-    quizVersionId: cycleRow.quiz_version_id ?? "2026-v1",
+    quizVersionId: cycleRow.quiz_version_id ?? DEFAULT_QUIZ_VERSION_ID,
     openedAt: cycleRow.opened_at,
     closedAt: cycleRow.closed_at,
     revealedAt: cycleRow.revealed_at,

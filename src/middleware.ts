@@ -15,6 +15,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // The ceremony demo (fake names) is for local rehearsal only. Block it here
+  // because the page itself can't send a 404 status once streaming starts.
+  if (
+    pathname === "/sorting/ceremony/demo" &&
+    process.env.NODE_ENV === "production"
+  ) {
+    return new NextResponse("Not found", { status: 404 });
+  }
+
   if (
     pathname.startsWith("/sorting/admin") ||
     pathname.startsWith("/sorting/ceremony") ||
@@ -31,6 +40,7 @@ export const config = {
     "/",
     "/sorting/admin/:path*",
     "/sorting/ceremony",
+    "/sorting/ceremony/demo",
     "/auth/callback",
   ],
 };

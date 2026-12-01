@@ -44,3 +44,6 @@ next-env.d.ts
 lighthouse-desktop*
 tmp-browsers/
 tmp-chrome-profile*/
+
+# supabase cli (local link state)
+supabase/.temp/
