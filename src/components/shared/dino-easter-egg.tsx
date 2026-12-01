@@ -40,6 +40,8 @@ export function DinoEasterEgg() {
     let clearRunners: number | undefined;
 
     const onKey = (e: KeyboardEvent) => {
+      // Browser autofill fires keydown events with no `key`; ignore them.
+      if (typeof e.key !== "string") return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const expected = KONAMI[index];
       const match =

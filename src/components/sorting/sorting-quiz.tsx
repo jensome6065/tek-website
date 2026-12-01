@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   submitSortingQuiz,
@@ -7,16 +9,58 @@ import {
 } from "@/lib/actions/sorting";
 import type {
   AnswerSelectionMap,
+  PublicQuestion,
   PublicQuizContent,
 } from "@/lib/sorting/types";
+import Image from "next/image";
 import { DinoSprite } from "@/components/shared/dino-sprite";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PictureRowOptions } from "@/components/sorting/picture-row-options";
+import {
+  MoneyRain,
+  PhotoZoomIntro,
+  PopOutKissIntro,
+  SlideshowIntro,
+  ZoomAwayIntro,
+} from "@/components/sorting/question-intros";
+import { QuizEnding } from "@/components/sorting/quiz-ending";
 import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 type Step = "identity" | "questions";
+
+/** Image URLs a question will show, so they can be fetched ahead of time. */
+function imagesFor(question: PublicQuestion): string[] {
+  const urls: string[] = [];
+  const intro = question.intro;
+  if (intro?.kind === "photo-zoom" || intro?.kind === "zoom-away") {
+    urls.push(intro.src);
+  }
+  if (intro?.kind === "slideshow") {
+    urls.push(...intro.slides.map((slide) => slide.src));
+  }
+  if (intro?.kind === "pop-out-kiss") urls.push(intro.photo, intro.cutout);
+  if (question.media?.kind === "image") urls.push(question.media.src);
+  if (question.media?.poster) urls.push(question.media.poster);
+  if (question.outro) urls.push(question.outro.src);
+  for (const option of question.options) {
+    if (option.image) urls.push(option.image);
+  }
+  return urls;
+}
+
+/** Fisher–Yates shuffle; returns a new array. */
+function shuffled<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j]!, result[i]!];
+  }
+  return result;
+}
+
+/** Between questions: fade out, then stay black before the next one. */
+const LEAVE_MS = 450;
+const BLACK_MS = 1000;
 
 const initialState: SortingActionState = {
   success: false,
@@ -32,296 +76,491 @@ export function SortingQuiz({ content }: { content: PublicQuizContent }) {
     name?: string;
     email?: string;
   }>({});
+  // Shuffled once when the quiz starts (client-only, so no hydration mismatch).
+  // Answers are keyed by question id, so order never affects scoring.
+  const [questions, setQuestions] = useState(content.questions);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<AnswerSelectionMap>({});
+  // Question intros play once per attempt (not again on Back).
+  const [introsPlayed, setIntrosPlayed] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  // Outros (e.g. Anakin) play once, after the person proceeds.
+  const [outrosPlayed, setOutrosPlayed] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const [showingOutro, setShowingOutro] = useState(false);
+  // True while the current question fades out between questions.
+  const [leaving, setLeaving] = useState(false);
+  // The action state when we last submitted; a different state means the
+  // submission came back (e.g. with an error) and the question should show.
+  const [stateAtSubmit, setStateAtSubmit] = useState<SortingActionState | null>(
+    null
+  );
+  const transitionTimer = useRef<number | undefined>(undefined);
+  const afterOutro = useRef<(() => void) | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(
     submitSortingQuiz,
     initialState
   );
   const prefersReducedMotion = usePrefersReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const formId = useId();
 
+  // Each question starts at the top (pictures sit above the prompt). Runs
+  // again when an intro finishes, since the prompt only mounts then.
   useEffect(() => {
+    overlayRef.current?.scrollTo({ top: 0 });
     if (prefersReducedMotion) return;
-    headingRef.current?.focus();
-  }, [step, questionIndex, prefersReducedMotion, state.success]);
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step, questionIndex, introsPlayed, prefersReducedMotion, state.success]);
+
+  // Every step is a full-screen black overlay; lock the page behind it.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(transitionTimer.current), []);
+
+  function enterFullscreen() {
+    // Real browser fullscreen where supported (desktop, Android). iPhone
+    // Safari has none; the black overlay still fills the screen.
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      root.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function exitFullscreen() {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
 
   if (state.success) {
     return (
-      <div
-        className="rounded-3xl bg-card p-8 text-center shadow-soft sm:p-12"
-        role="status"
-        aria-live="polite"
-      >
-        <div className={cn(!prefersReducedMotion && "dino-hop")}>
-          <DinoSprite size={52} tone="brand" />
-        </div>
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="mt-5 text-2xl font-semibold tracking-tight text-dark-neutral sm:text-3xl outline-none"
-        >
-          You&apos;re sorted (almost)
-        </h2>
-        <p className="mx-auto mt-3 max-w-md text-muted leading-relaxed">
-          {state.message ||
-            "Your responses are in. Your house will be revealed at the sorting ceremony."}
-        </p>
-        <p className="mx-auto mt-4 max-w-sm text-sm text-muted">
-          Stick around for the live reveal. No peeking.
-        </p>
-      </div>
+      <QuizEnding
+        onFinished={() => {
+          exitFullscreen();
+          router.push("/");
+        }}
+      />
     );
   }
 
   if (step === "identity") {
+    const inputClass =
+      "w-full rounded-2xl border border-white/20 bg-transparent px-5 py-4 text-base text-white placeholder:text-white/30 transition-colors focus:border-white focus:outline-none aria-[invalid=true]:border-red-400";
     return (
-      <div className="rounded-3xl bg-card p-8 shadow-soft sm:p-10">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-2xl font-semibold tracking-tight text-dark-neutral outline-none"
+      <div className="fixed inset-0 z-[60] overflow-y-auto bg-black text-white">
+        <Link
+          href="/"
+          className="absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm text-white/50 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:left-8 sm:top-6"
         >
-          Before you begin
-        </h2>
-        <p className="mt-2 text-muted leading-relaxed">
-          Enter your name and UMass email. You&apos;ll answer {totalQuestions}{" "}
-          questions (about 5-10 minutes). Your house stays secret until the
-          ceremony.
-        </p>
+          ← tek
+        </Link>
+        <div className="flex min-h-dvh flex-col items-center justify-center px-5 py-20 sm:px-8">
+          <div className="w-full max-w-md">
+            <div className="quiz-fade-in">
+              <DinoSprite size={44} tone="inherit" className="!bg-white" />
+            </div>
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              style={{ animationDelay: "120ms" }}
+              className="quiz-fade-in mt-6 text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
+            >
+              tek house sorting
+            </h2>
+            <p
+              style={{ animationDelay: "240ms" }}
+              className="quiz-fade-in mt-3 leading-relaxed text-white/60"
+            >
+              {totalQuestions} questions. one herd, four houses. your house
+              stays secret until the ceremony.
+            </p>
 
-        <form
-          className="mt-8 space-y-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const nextErrors: { name?: string; email?: string } = {};
-            const trimmedName = name.trim();
-            const trimmedEmail = email.trim();
+            <form
+              noValidate
+              style={{ animationDelay: "360ms" }}
+              className="quiz-fade-in mt-10 space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const nextErrors: { name?: string; email?: string } = {};
+                const trimmedName = name.trim();
+                const trimmedEmail = email.trim();
 
-            if (trimmedName.length < 2) {
-              nextErrors.name = "Please enter your name.";
-            }
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-              nextErrors.email = "Please enter a valid email.";
-            }
+                if (trimmedName.length < 2) {
+                  nextErrors.name = "Please enter your name.";
+                }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+                  nextErrors.email = "Please enter a valid email.";
+                }
 
-            setIdentityErrors(nextErrors);
-            if (Object.keys(nextErrors).length > 0) return;
+                setIdentityErrors(nextErrors);
+                if (Object.keys(nextErrors).length > 0) return;
 
-            setName(trimmedName);
-            setEmail(trimmedEmail.toLowerCase());
-            setStep("questions");
-          }}
-        >
-          <div className="space-y-2">
-            <Label htmlFor={`${formId}-name`}>Name</Label>
-            <Input
-              id={`${formId}-name`}
-              name="name"
-              autoComplete="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Your name"
-              aria-invalid={!!identityErrors.name}
-              aria-describedby={
-                identityErrors.name ? `${formId}-name-error` : undefined
-              }
-            />
-            {identityErrors.name && (
-              <p
-                id={`${formId}-name-error`}
-                className="text-sm text-maroon"
-                role="alert"
+                setName(trimmedName);
+                setEmail(trimmedEmail.toLowerCase());
+                const order = shuffled(content.questions);
+                setQuestions(order);
+                setIntrosPlayed(new Set());
+                setOutrosPlayed(new Set());
+                // Warm the cache so pictures are ready when their question comes.
+                for (const url of order.flatMap(imagesFor)) {
+                  new window.Image().src = url;
+                }
+                setQuestionIndex(0);
+                setStep("questions");
+                enterFullscreen();
+              }}
+            >
+              <div className="space-y-2">
+                <label
+                  htmlFor={`${formId}-name`}
+                  className="text-sm text-white/60"
+                >
+                  name
+                </label>
+                <input
+                  id={`${formId}-name`}
+                  name="name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="your name"
+                  aria-invalid={!!identityErrors.name}
+                  aria-describedby={
+                    identityErrors.name ? `${formId}-name-error` : undefined
+                  }
+                  className={inputClass}
+                />
+                {identityErrors.name && (
+                  <p
+                    id={`${formId}-name-error`}
+                    className="text-sm text-red-400"
+                    role="alert"
+                  >
+                    {identityErrors.name.toLowerCase()}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor={`${formId}-email`}
+                  className="text-sm text-white/60"
+                >
+                  umass email
+                </label>
+                <input
+                  id={`${formId}-email`}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="netid@umass.edu"
+                  aria-invalid={!!identityErrors.email}
+                  aria-describedby={
+                    identityErrors.email ? `${formId}-email-error` : undefined
+                  }
+                  className={inputClass}
+                />
+                {identityErrors.email && (
+                  <p
+                    id={`${formId}-email-error`}
+                    className="text-sm text-red-400"
+                    role="alert"
+                  >
+                    {identityErrors.email.toLowerCase()}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="mt-4 w-full rounded-full bg-white px-8 py-4 text-base font-semibold text-black transition-transform hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
               >
-                {identityErrors.name}
-              </p>
-            )}
+                start
+              </button>
+            </form>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor={`${formId}-email`}>UMass email</Label>
-            <Input
-              id={`${formId}-email`}
-              name="email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="netid@umass.edu"
-              aria-invalid={!!identityErrors.email}
-              aria-describedby={
-                identityErrors.email ? `${formId}-email-error` : undefined
-              }
-            />
-            {identityErrors.email && (
-              <p
-                id={`${formId}-email-error`}
-                className="text-sm text-maroon"
-                role="alert"
-              >
-                {identityErrors.email}
-              </p>
-            )}
-          </div>
-
-          <Button type="submit" size="lg" className="w-full sm:w-auto">
-            Start the quiz
-          </Button>
-        </form>
+        </div>
       </div>
     );
   }
 
-  const question = content.questions[questionIndex]!;
+  const question = questions[questionIndex]!;
   const selected = answers[question.id];
   const isLast = questionIndex === totalQuestions - 1;
-  const progress = ((questionIndex + 1) / totalQuestions) * 100;
+  const progress = (questionIndex / totalQuestions) * 100;
+  const intro =
+    question.intro && !introsPlayed.has(question.id) ? question.intro : null;
+  const markIntroPlayed = () =>
+    setIntrosPlayed((current) => new Set(current).add(question.id));
+  // Full-screen intros hide the question until they finish, so the question
+  // and options fade in afterwards.
+  const fullScreenIntro =
+    intro?.kind === "slideshow" ||
+    intro?.kind === "zoom-away" ||
+    intro?.kind === "pop-out-kiss" ||
+    (intro?.kind === "photo-zoom" && intro.finish === "black");
+  const inlineIntro = intro?.kind === "photo-zoom" && !fullScreenIntro;
+
+  // Sequence: picture first, then the question, then options, then nav.
+  const promptDelay = question.media ? 650 : 0;
+  const optionsDelay = question.media ? 950 : 150;
+  const navDelay = optionsDelay + question.options.length * 80 + 100;
+
+  function selectAnswer(optionId: string) {
+    setAnswers((current) => ({ ...current, [question.id]: optionId }));
+  }
+
+  /** Fade the current question out, wait on black, then run `change`. */
+  function transition(change: () => void, delay = LEAVE_MS + BLACK_MS) {
+    setLeaving(true);
+    window.clearTimeout(transitionTimer.current);
+    transitionTimer.current = window.setTimeout(change, delay);
+  }
+
+  function showQuestion(index: number) {
+    setQuestionIndex(index);
+    setLeaving(false);
+  }
+
+  function submit() {
+    setStateAtSubmit(state);
+    formRef.current?.requestSubmit();
+  }
+
+  function proceed() {
+    const next = isLast ? submit : () => showQuestion(questionIndex + 1);
+    if (question.outro && !outrosPlayed.has(question.id)) {
+      // Question fades out under the outro; the black pause follows it.
+      setLeaving(true);
+      afterOutro.current = next;
+      setShowingOutro(true);
+    } else {
+      transition(next);
+    }
+  }
+
+  // Hidden while leaving, except once a submission has come back (an error
+  // needs the last question visible again).
+  const contentHidden =
+    leaving && !(stateAtSubmit !== null && state !== stateAtSubmit);
+
+  const errorMessage = !state.success
+    ? (state.errors?.email?.[0] ??
+      state.errors?.answers?.[0] ??
+      state.errors?.form?.[0] ??
+      state.message)
+    : "";
 
   return (
-    <div className="rounded-3xl bg-card p-8 shadow-soft sm:p-10">
-      <div className="flex items-center justify-between gap-4 text-sm text-muted">
-        <p className="font-medium text-medium-blue">
-          Question {questionIndex + 1} of {totalQuestions}
-        </p>
-        <p className="truncate text-right">{name}</p>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="House sorting quiz"
+      ref={overlayRef}
+      className="fixed inset-0 z-[60] overflow-y-auto bg-black text-white"
+    >
+      <div className="flex min-h-dvh flex-col items-center justify-center px-5 pb-32 pt-12 sm:px-8">
+        <div
+          key={question.id}
+          className={cn(
+            "w-full",
+            question.layout === "picture-row" ? "max-w-4xl" : "max-w-xl",
+            contentHidden && "quiz-fade-out pointer-events-none"
+          )}
+        >
+          {!fullScreenIntro && (
+            <>
+              {question.media?.kind === "image" && (
+                <Image
+                  src={question.media.src}
+                  alt={question.media.alt ?? ""}
+                  width={question.media.width}
+                  height={question.media.height}
+                  unoptimized
+                  className="quiz-fade-in mx-auto mb-8 block h-auto max-h-[45vh] w-auto max-w-full rounded-3xl"
+                />
+              )}
+              {question.media?.kind === "video" && (
+                // Muted + playsInline so it autoplays on phones; loops forever.
+                <video
+                  src={question.media.src}
+                  poster={question.media.poster}
+                  width={question.media.width}
+                  height={question.media.height}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  aria-hidden="true"
+                  className="quiz-fade-in mx-auto mb-8 block h-auto max-h-[45vh] w-full rounded-3xl object-cover"
+                />
+              )}
+
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                style={{ animationDelay: `${promptDelay}ms` }}
+                className="quiz-fade-in text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+              >
+                {question.prompt}
+              </h2>
+
+              {inlineIntro ? (
+                <PhotoZoomIntro intro={intro} onDone={markIntroPlayed} />
+              ) : question.layout === "picture-row" ? (
+                <PictureRowOptions
+                  question={question}
+                  selected={selected}
+                  formId={formId}
+                  onSelect={selectAnswer}
+                />
+              ) : (
+                <fieldset className="mt-8 space-y-3 border-0 p-0">
+                  <legend className="sr-only">Choose one answer</legend>
+                  {question.options.map((option, optionIndex) => {
+                    const optionId = `${formId}-${option.id}`;
+                    const isSelected = selected === option.id;
+                    return (
+                      <label
+                        key={option.id}
+                        htmlFor={optionId}
+                        style={{
+                          animationDelay: `${optionsDelay + optionIndex * 80}ms`,
+                        }}
+                        className={cn(
+                          "quiz-fade-in block cursor-pointer rounded-2xl border px-5 py-4 text-base leading-snug transition-colors duration-200 sm:text-lg",
+                          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white/70",
+                          isSelected
+                            ? "border-white bg-white text-black"
+                            : "border-white/15 text-white/70 hover:border-white/60 hover:bg-white/10 hover:text-white"
+                        )}
+                      >
+                        <input
+                          id={optionId}
+                          type="radio"
+                          name={question.id}
+                          value={option.id}
+                          checked={isSelected}
+                          onChange={() => selectAnswer(option.id)}
+                          className="sr-only"
+                        />
+                        {option.label}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              )}
+
+              {errorMessage ? (
+                <p className="mt-4 text-sm text-red-400" role="alert">
+                  {errorMessage}
+                </p>
+              ) : null}
+
+              {!inlineIntro && (
+                <div
+                  style={{ animationDelay: `${navDelay}ms` }}
+                  className="quiz-fade-in mt-10 flex items-center justify-between"
+                >
+                  <button
+                    type="button"
+                    disabled={questionIndex === 0 || pending || contentHidden}
+                    onClick={() =>
+                      transition(() => showQuestion(questionIndex - 1))
+                    }
+                    className="rounded-full px-4 py-2 text-sm text-white/50 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:invisible"
+                  >
+                    back
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!selected || pending || contentHidden}
+                    onClick={proceed}
+                    className="rounded-full bg-white px-8 py-3 text-sm font-semibold text-black transition-[opacity,transform] hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:scale-100"
+                  >
+                    {isLast ? (pending ? "submitting…" : "submit") : "next"}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
+      {/* Submitted programmatically by submit() on the last question. */}
+      <form ref={formRef} action={formAction} className="hidden">
+        <input type="hidden" name="name" value={name} />
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="quizContentId" value={content.id} />
+        <input type="hidden" name="answers" value={JSON.stringify(answers)} />
+      </form>
+
+      {intro?.kind === "money-rain" && <MoneyRain onDone={markIntroPlayed} />}
+      {intro?.kind === "photo-zoom" && fullScreenIntro && (
+        <PhotoZoomIntro intro={intro} onDone={markIntroPlayed} />
+      )}
+      {intro?.kind === "slideshow" && (
+        <SlideshowIntro intro={intro} onDone={markIntroPlayed} />
+      )}
+      {intro?.kind === "zoom-away" && (
+        <ZoomAwayIntro intro={intro} onDone={markIntroPlayed} />
+      )}
+      {intro?.kind === "pop-out-kiss" && (
+        <PopOutKissIntro intro={intro} onDone={markIntroPlayed} />
+      )}
+      {showingOutro && question.outro && (
+        <SlideshowIntro
+          intro={{ kind: "slideshow", slides: [question.outro] }}
+          onDone={() => {
+            setOutrosPlayed((current) => new Set(current).add(question.id));
+            setShowingOutro(false);
+            const next = afterOutro.current;
+            afterOutro.current = null;
+            if (next) transition(next, BLACK_MS);
+          }}
+        />
+      )}
+
+      {/* Progress: a line along the bottom with the dino at its tip. */}
       <div
-        className="mt-4 h-2 overflow-hidden rounded-full bg-border"
         role="progressbar"
+        aria-label="Quiz progress"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress)}
-        aria-label="Quiz progress"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[61] bg-gradient-to-t from-black via-black/90 to-transparent px-8 pb-8 pt-10 sm:px-12"
       >
-        <div
-          className={cn(
-            "h-full rounded-full bg-brand",
-            !prefersReducedMotion && "transition-[width] duration-300 ease-out"
-          )}
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-8 text-xl font-semibold tracking-tight text-dark-neutral sm:text-2xl outline-none"
-      >
-        {question.prompt}
-      </h2>
-
-      <fieldset className="mt-6 space-y-3 border-0 p-0">
-        <legend className="sr-only">Choose one answer</legend>
-        {question.options.map((option) => {
-          const optionId = `${formId}-${option.id}`;
-          const isSelected = selected === option.id;
-          return (
-            <label
-              key={option.id}
-              htmlFor={optionId}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors",
-                isSelected
-                  ? "border-medium-blue bg-medium-blue/10 shadow-soft"
-                  : "border-border bg-background hover:border-light-blue"
-              )}
-            >
-              <input
-                id={optionId}
-                type="radio"
-                name={question.id}
-                value={option.id}
-                checked={isSelected}
-                onChange={() =>
-                  setAnswers((current) => ({
-                    ...current,
-                    [question.id]: option.id,
-                  }))
-                }
-                className="mt-1 h-4 w-4 shrink-0 accent-[var(--medium-blue)]"
-              />
-              <span className="text-sm leading-relaxed text-dark-neutral sm:text-base">
-                {option.label}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-
-      {!state.success &&
-      (state.message ||
-        state.errors?.answers ||
-        state.errors?.email ||
-        state.errors?.form) ? (
-        <p className="mt-4 text-sm text-maroon" role="alert">
-          {state.errors?.email?.[0] ??
-            state.errors?.answers?.[0] ??
-            state.errors?.form?.[0] ??
-            state.message}
-        </p>
-      ) : null}
-
-      <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={questionIndex === 0 || pending}
-          onClick={() => setQuestionIndex((index) => Math.max(0, index - 1))}
-        >
-          Back
-        </Button>
-
-        {!isLast ? (
-          <Button
-            type="button"
-            size="lg"
-            disabled={!selected}
-            onClick={() =>
-              setQuestionIndex((index) =>
-                Math.min(totalQuestions - 1, index + 1)
-              )
-            }
+        <div className="relative h-12">
+          <div className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white/15" />
+          <div
+            className="absolute bottom-0 left-0 h-[2px] rounded-full bg-white transition-[width] duration-700 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+          <div
+            className="absolute bottom-[2px] transition-[left] duration-700 ease-out"
+            style={{ left: `${progress}%`, transform: "translateX(-50%)" }}
           >
-            Next
-          </Button>
-        ) : (
-          <form action={formAction}>
-            <input type="hidden" name="name" value={name} />
-            <input type="hidden" name="email" value={email} />
-            <input
-              type="hidden"
-              name="quizContentId"
-              value={content.id}
-            />
-            <input
-              type="hidden"
-              name="answers"
-              value={JSON.stringify(answers)}
-            />
-            <Button
-              type="submit"
-              size="lg"
-              disabled={!selected || pending}
-              className="w-full sm:w-auto"
-            >
-              {pending ? (
-                <span className="inline-flex items-center gap-2">
-                  <DinoSprite
-                    size={18}
-                    tone="inherit"
-                    className={cn(!prefersReducedMotion && "dino-bob")}
-                  />
-                  Submitting…
-                </span>
-              ) : (
-                "Submit sorting"
-              )}
-            </Button>
-          </form>
-        )}
+            <div key={questionIndex} className="dino-step text-white">
+              {/* !bg-white: globals' .dino-sprite would otherwise force the dark color. */}
+              <DinoSprite size={34} tone="inherit" className="!bg-white" />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

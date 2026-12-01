@@ -18,6 +18,7 @@ import type {
 import { HOUSE_IDS } from "@/lib/sorting/constants";
 import {
   DEFAULT_QUIZ_VERSION_ID,
+  isRegisteredQuizVersionId,
   listRegisteredQuizVersions,
   type RegisteredQuizVersionId,
 } from "@/lib/sorting/content-catalog";
@@ -173,6 +174,13 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
               {" · "}
               {data.needsReviewCount} need review
             </p>
+            {!isRegisteredQuizVersionId(data.cycle.quizVersionId) && (
+              <p className="mt-3 rounded-xl border border-maroon/40 bg-maroon/10 px-3 py-2 text-sm text-maroon">
+                This cycle uses quiz {data.cycle.quizVersionId}, which has
+                been retired, so the quiz page is showing &ldquo;not set
+                up&rdquo;. Open a new cycle below to start taking answers.
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {data.cycle.status === "open" ? (

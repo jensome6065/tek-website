@@ -1,13 +1,13 @@
-import { sortingQuizContentV1 } from "@/lib/sorting/content/v1";
 import { sortingQuizContentV2 } from "@/lib/sorting/content/v2";
 import type { PublicQuizContent } from "@/lib/sorting/types";
 
 /**
  * Client-safe registry of public quiz wording by version id.
- * Add new years here (and matching scoring/quiz modules) instead of editing V1.
+ * Add new versions here (and matching scoring/quiz modules) instead of
+ * editing one that already has submissions. 2026-v1 was retired; any
+ * cycle still pointing at it is treated as not runnable.
  */
 export const PUBLIC_QUIZ_BY_VERSION = {
-  "2026-v1": sortingQuizContentV1,
   "2026-v2": sortingQuizContentV2,
 } as const;
 

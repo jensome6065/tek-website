@@ -110,6 +110,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Headings focused from code (for screen readers) aren't tab stops; no ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 .container-page {
   width: 100%;
   max-width: 72rem;
@@ -433,4 +438,327 @@ html.dino-cursor-active label {
   .dino-toast {
     animation: none;
   }
+}
+
+/* Sorting quiz question intros */
+@keyframes money-fall {
+  from {
+    transform: translateY(-12vh) rotate(0deg);
+  }
+  to {
+    transform: translateY(112vh) rotate(var(--money-spin, 180deg));
+  }
+}
+
+@keyframes money-sway {
+  from {
+    transform: translateX(calc(var(--money-sway, 20px) * -1)) rotate(-12deg);
+  }
+  to {
+    transform: translateX(var(--money-sway, 20px)) rotate(12deg);
+  }
+}
+
+.money-fall {
+  animation-name: money-fall;
+  animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  animation-fill-mode: both;
+}
+
+.money-sway {
+  animation: money-sway 0.7s ease-in-out infinite alternate;
+}
+
+/* fade in → hold → zoom to shoes → hold → fade out (≈3.2s) */
+@keyframes photo-zoom {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  76% {
+    opacity: 1;
+    transform: scale(var(--zoom, 3.2));
+  }
+  88% {
+    opacity: 1;
+    transform: scale(var(--zoom, 3.2));
+  }
+  100% {
+    opacity: 0;
+    transform: scale(calc(var(--zoom, 3.2) * 1.05));
+  }
+}
+
+.photo-zoom {
+  animation: photo-zoom 3.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Cult question: fade in → hold → dive into the pupil (≈3.6s).
+   .fade-to-black runs alongside on the same clock. */
+@keyframes photo-zoom-black {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(var(--zoom, 18));
+  }
+}
+
+@keyframes fade-to-black {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  92%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.photo-zoom-black {
+  animation: photo-zoom-black 3.6s cubic-bezier(0.55, 0, 0.85, 0.35) both;
+}
+
+.fade-to-black {
+  animation: fade-to-black 3.6s linear both;
+}
+
+/* Picture-row cards: hidden (and unclickable) until their delay, then pop in. */
+@keyframes quiz-card-in {
+  0% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(0.92);
+  }
+  1% {
+    visibility: visible;
+  }
+  100% {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.quiz-card-in {
+  animation: quiz-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Attraction question: photo → step out → heart → fade (4.6s). */
+@keyframes pop-layer {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-photo {
+  0%,
+  26% {
+    filter: none;
+  }
+  42%,
+  100% {
+    filter: brightness(0.4) saturate(0.6) blur(2px);
+  }
+}
+
+@keyframes pop-cutout {
+  0%,
+  24% {
+    opacity: 0;
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  44% {
+    opacity: 1;
+    transform: translateY(var(--pop-lift)) scale(calc(var(--pop-scale) * 1.03));
+  }
+  50% {
+    transform: translateY(var(--pop-lift)) scale(var(--pop-scale));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(var(--pop-lift)) scale(var(--pop-scale));
+  }
+}
+
+
+.pop-photo {
+  animation: pop-photo 4.6s ease-out both;
+}
+
+.pop-cutout {
+  animation: pop-cutout 4.6s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+
+
+/* "how do you ask someone out?": slides fade in/out on black, then the
+   black fades away to the question. */
+@keyframes slideshow-slide {
+  0% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes slideshow-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.slideshow-slide {
+  animation: slideshow-slide 2.4s ease-in-out both;
+}
+
+.slideshow-out {
+  animation: slideshow-out 0.7s ease-out both;
+}
+
+/* Sorting quiz (black theme). Content fades up into place; pass a delay
+   with inline animation-delay to sequence picture → question → options. */
+@keyframes quiz-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.quiz-fade-in {
+  animation: quiz-fade-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Picture appears, holds, then zooms in until it disappears (2.4s). */
+@keyframes zoom-away {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  15%,
+  45% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+.zoom-away {
+  animation: zoom-away 2.4s cubic-bezier(0.55, 0, 0.75, 0.4) both;
+}
+
+/* Progress dino hops each time it moves forward. */
+@keyframes dino-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+.dino-step {
+  animation: dino-step 0.45s ease-out;
+}
+
+/* Ending: whole screen fades to black. */
+@keyframes quiz-ending-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.quiz-ending-in {
+  animation: quiz-ending-in 0.6s ease-out both;
+}
+
+/* Josh intro: one heart outline draws around his face (same 4.6s clock). */
+@keyframes heart-draw {
+  0%,
+  50% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  52% {
+    opacity: 1;
+  }
+  74% {
+    stroke-dashoffset: 0;
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.06);
+  }
+  86%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.heart-draw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heart-draw 4.6s ease-in-out both;
+}
+
+/* Between questions: current question fades out before the black pause. */
+@keyframes quiz-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.quiz-fade-out {
+  animation: quiz-fade-out 0.45s ease-out forwards;
 }
