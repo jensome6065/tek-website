@@ -354,6 +354,8 @@ export async function setSortingCycleStatus(input: {
           status: "open" as const,
           opened_at: new Date().toISOString(),
           closed_at: null,
+          // Reopening a revealed cycle: it needs a ceremony again later.
+          revealed_at: null,
         }
       : {
           status: "closed" as const,

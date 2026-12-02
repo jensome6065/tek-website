@@ -200,20 +200,29 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
               >
                 Close submissions
               </Button>
-            ) : data.cycle.status === "closed" ? (
+            ) : data.cycle.status === "closed" ||
+              data.cycle.status === "revealed" ? (
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 disabled={pending}
-                onClick={() =>
+                onClick={() => {
+                  if (
+                    data.cycle!.status === "revealed" &&
+                    !window.confirm(
+                      "This cycle's ceremony is already complete. Reopen it for new submissions? Members already revealed stay revealed; new ones will need another ceremony."
+                    )
+                  ) {
+                    return;
+                  }
                   run(() =>
                     setSortingCycleStatus({
                       cycleId: data.cycle!.id,
                       status: "open",
                     })
-                  )
-                }
+                  );
+                }}
               >
                 Reopen submissions
               </Button>
