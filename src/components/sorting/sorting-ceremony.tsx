@@ -256,9 +256,9 @@ export function SortingCeremony({
                   className="quiz-fade-in border-t border-white/25 pt-6"
                 >
                   <p className="text-sm lowercase tracking-wide text-white/50">
-                    house of {HOUSES[house].founder}
+                    founded by {HOUSES[house].founder}
                   </p>
-                  <h3 className="mt-2 text-4xl font-semibold lowercase tracking-tight sm:text-5xl">
+                  <h3 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
                     {HOUSES[house].name}
                   </h3>
                   <p className="mt-4 leading-relaxed text-white/60">
@@ -297,11 +297,11 @@ export function SortingCeremony({
                   <p className="text-sm tracking-[0.3em] text-white/50">
                     welcome to
                   </p>
-                  <p className="mt-3 text-6xl font-semibold lowercase tracking-tight sm:text-8xl">
+                  <p className="mt-3 text-6xl font-semibold tracking-tight sm:text-8xl">
                     {HOUSES[current.house].name}
                   </p>
                   <p className="mt-4 lowercase text-white/50">
-                    house of {HOUSES[current.house].founder}
+                    founded by {HOUSES[current.house].founder}
                   </p>
                 </div>
               ) : null}
@@ -327,11 +327,11 @@ export function SortingCeremony({
                   style={{ animationDelay: `${200 + houseIndex * 150}ms` }}
                   className="quiz-fade-in border-t border-white/25 pt-6"
                 >
-                  <h3 className="text-3xl font-semibold lowercase tracking-tight sm:text-4xl">
+                  <h3 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                     {HOUSES[house].name}
                   </h3>
                   <p className="mt-1 text-sm lowercase text-white/40">
-                    house of {HOUSES[house].founder}
+                    founded by {HOUSES[house].founder}
                   </p>
                   <ul className="mt-5 space-y-1.5">
                     {rosters[house].length === 0 ? (
