@@ -37,11 +37,7 @@ export function AnimatedCounter({
   }, []);
 
   useEffect(() => {
-    if (!started) return;
-    if (prefersReducedMotion) {
-      setDisplay(value);
-      return;
-    }
+    if (!started || prefersReducedMotion) return;
 
     let frame = 0;
     const duration = 1200;
@@ -61,10 +57,12 @@ export function AnimatedCounter({
     return () => cancelAnimationFrame(frame);
   }, [started, value, prefersReducedMotion]);
 
+  const shown = prefersReducedMotion && started ? value : display;
+
   return (
     <div ref={ref} className="text-center">
       <p className="text-3xl font-semibold tracking-tight text-dark-neutral sm:text-4xl lg:text-5xl">
-        {display}
+        {shown}
         {suffix}
       </p>
       <p className="mt-2 text-sm font-medium text-muted sm:text-base">{label}</p>

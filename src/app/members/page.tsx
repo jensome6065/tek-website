@@ -33,9 +33,9 @@ export default function MembersPage() {
             description="The students who keep TEK running - planning events, supporting members, and protecting the culture that makes this community special."
             className="mb-12"
           />
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {boardMembers.map((member, index) => (
-              <BoardCard key={member.id} member={member} index={index} />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+            {boardMembers.map((member) => (
+              <BoardCard key={member.id} member={member} />
             ))}
           </div>
         </div>

@@ -39,11 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-.tmp-yt/
-
-lighthouse-desktop*
-tmp-browsers/
-tmp-chrome-profile*/
 
 # supabase cli (local link state)
 supabase/.temp/

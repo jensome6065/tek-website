@@ -3,8 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
+  agentRules: false,
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    agentUpgrade: false,
   },
   images: {
     formats: ["image/avif", "image/webp"],
@@ -12,6 +14,15 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    localPatterns: [
+      { pathname: "/logos/**" },
+      { pathname: "/photos/**" },
+      { pathname: "/sorting/**" },
+      { pathname: "/videos/**" },
+      { pathname: "/hero.jpg" },
+      { pathname: "/og.jpg" },
+      { pathname: "/photos/members/**", search: "?v=20261222" },
+    ],
     // Local company logos include a few SVGs in public/logos/companies/
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
@@ -37,6 +48,15 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/photos/members/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
           },
         ],
       },

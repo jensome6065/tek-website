@@ -298,5 +298,4 @@ export const events: TekEvent[] = [
   },
 ];
 
-export const upcomingEvents = events.filter((e) => e.status === "upcoming");
 export const pastEvents = events.filter((e) => e.status === "past");

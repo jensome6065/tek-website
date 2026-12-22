@@ -31,7 +31,7 @@ function MemberGroup({
         </h3>
         <p className="mt-2 text-base leading-relaxed text-muted">{description}</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {members.map((member, index) => (
           <CommunityMemberCard key={member.id} member={member} index={index} />
         ))}
@@ -41,9 +41,9 @@ function MemberGroup({
 }
 
 export function MemberDirectory({ members }: MemberDirectoryProps) {
-  const { active, inactive } = groupCommunityMembers(members);
+  const { current, away, past } = groupCommunityMembers(members);
 
-  if (active.length === 0 && inactive.length === 0) {
+  if (current.length === 0 && away.length === 0 && past.length === 0) {
     return (
       <EmptyState
         mood="bob"
@@ -58,14 +58,20 @@ export function MemberDirectory({ members }: MemberDirectoryProps) {
   return (
     <div className="space-y-16">
       <MemberGroup
-        title="Active members"
-        description="Current TEK members who show up for events, projects, and the community."
-        members={active}
+        title="Current members"
+        description="TEK members who show up for events, projects, and the community."
+        members={current}
       />
       <MemberGroup
-        title="Inactive members"
-        description="Alumni and former members who helped build TEK along the way."
-        members={inactive}
+        title="Away this semester"
+        description="Still part of TEK, currently on co-op, studying abroad, or otherwise away for a term."
+        members={away}
+        className="border-t border-border pt-16"
+      />
+      <MemberGroup
+        title="Alumni & past members"
+        description="People who helped build TEK and have since graduated or moved on."
+        members={past}
         className="border-t border-border pt-16"
       />
     </div>

@@ -9,7 +9,6 @@ interface MemberAvatarProps {
   className?: string;
   initialsClassName?: string;
   imageClassName?: string;
-  muted?: boolean;
   /** cover = fixed frame crop; natural = full photo at its own aspect ratio */
   fit?: "cover" | "natural";
 }
@@ -22,7 +21,6 @@ export function MemberAvatar({
   className,
   initialsClassName,
   imageClassName,
-  muted = false,
   fit = "cover",
 }: MemberAvatarProps) {
   const isNatural = fit === "natural" && Boolean(photo);
@@ -33,7 +31,6 @@ export function MemberAvatar({
         "relative flex items-center justify-center overflow-hidden",
         !isNatural && "bg-gradient-to-br",
         !isNatural && accent,
-        muted && "saturate-50",
         !photo && fit === "natural" && "aspect-[4/5]",
         className
       )}
@@ -54,7 +51,7 @@ export function MemberAvatar({
             alt={name}
             fill
             className={cn("object-cover", imageClassName)}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 33vw, 25vw"
           />
         )
       ) : (

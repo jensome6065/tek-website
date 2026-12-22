@@ -20,13 +20,13 @@ const stats = {
   activeMembers: {
     id: "active-members",
     label: "Active Members",
-    value: 36,
-    detail: "After Alpha class recruitment",
+    value: 50,
+    detail: "After Beta class recruitment",
   },
   eventsHosted: {
     id: "events-hosted",
     label: "Events Hosted",
-    value: 50,
+    value: 60,
     suffix: "+",
   },
   interestedMembers: {
@@ -43,7 +43,7 @@ const stats = {
   instagramFollowers: {
     id: "instagram-followers",
     label: "Instagram Followers",
-    value: 500,
+    value: 700,
     suffix: "+",
     detail: "Posts reaching 200,000+ views",
   },

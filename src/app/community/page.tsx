@@ -38,13 +38,13 @@ export default function CommunityPage() {
               Upcoming
             </h2>
             <p className="mt-4 max-w-xl text-muted leading-relaxed">
-              Fall &apos;26 Beta class recruitment is closed - stay tuned for
-              the reveal and spring recruitment on the{" "}
+              Fall &apos;26 Beta class recruitment is closed. Meet our newest
+              members on the{" "}
               <a
-                href="/recruitment"
+                href="/members"
                 className="font-medium text-maroon underline-offset-4 hover:underline"
               >
-                Recruitment
+                Members
               </a>{" "}
               page. More community events will be posted here soon.
             </p>

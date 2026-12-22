@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Recruitment",
   description:
-    "Fall '26 Beta class recruitment at TEK UMass Amherst is closed. Stay tuned for the beta class reveal and spring recruitment.",
+    "Fall '26 Beta class recruitment at TEK UMass Amherst is closed. Meet the newest members of the community.",
   alternates: { canonical: "/recruitment" },
 };
 
@@ -27,7 +27,7 @@ export default function RecruitmentPage() {
       <PageHero
         eyebrow={recruitmentStatus.eyebrow}
         title="Recruitment is closed"
-        description="Thank you to everyone who applied and showed up this season. Stay tuned for the beta class reveal - and spring recruitment."
+        description="Thank you to everyone who applied and showed up this season. Fall '26 Beta class recruitment is complete."
       />
 
       <section
@@ -50,7 +50,7 @@ export default function RecruitmentPage() {
             </p>
             <div className="mt-6">
               <Button asChild size="lg" variant="secondary">
-                <Link href="/community">Explore community</Link>
+                <Link href="/members">Meet the Beta class</Link>
               </Button>
             </div>
           </AnimatedReveal>
@@ -62,7 +62,7 @@ export default function RecruitmentPage() {
           <SectionHeader
             eyebrow="Mark your calendar"
             title="Important dates"
-            description="A look back at Fall '26 Beta class recruitment. Next up: beta class reveal and spring recruitment."
+            description="A look back at Fall '26 Beta class recruitment, from info night through the class reveal."
           />
           <div className="mt-12 max-w-2xl space-y-12">
             {importantDateGroups.map((group, groupIndex) => (
@@ -129,12 +129,12 @@ export default function RecruitmentPage() {
       </section>
 
       <CTABanner
-        title="Stay tuned"
-        description="Beta class reveal and spring recruitment are coming soon. In the meantime, explore the community."
-        primaryLabel="Explore community"
-        primaryHref="/community"
-        secondaryLabel="Meet our members"
-        secondaryHref="/members"
+        title="Meet the Beta class"
+        description="Fall '26 Beta class recruitment is complete. Get to know our newest members, or explore the community."
+        primaryLabel="Meet our members"
+        primaryHref="/members"
+        secondaryLabel="Explore community"
+        secondaryHref="/community"
       />
     </>
   );

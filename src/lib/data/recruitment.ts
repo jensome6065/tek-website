@@ -1,21 +1,18 @@
-/** Google Form for Fall '26 applications (closed). */
-export const applicationFormUrl = "https://forms.gle/BARyDP2XtEstGxH49";
-
 /** Hero live line - set `active: false` to hide it. */
 export const recruitmentSignal = {
   active: true,
   label: "Recruitment closed",
-  detail: "Beta reveal + spring recruitment coming",
-  href: "/recruitment",
-  cta: "Learn more",
+  detail: "Meet the Fall '26 Beta class",
+  href: "/members",
+  cta: "Meet the class",
 } as const;
 
 export const recruitmentStatus = {
   title: "Recruitment is closed",
   eyebrow: "Fall '26 · Beta Class",
-  highlight: "Stay tuned for the beta class reveal - and spring recruitment",
+  highlight: "Fall '26 Beta class recruitment is complete",
   description:
-    "Thank you to everyone who applied and showed up this season. Fall '26 Beta class recruitment has wrapped. Stay tuned for the beta class reveal, and get ready - spring recruitment is on the horizon.",
+    "Thank you to everyone who applied and showed up this season. Fall '26 Beta class recruitment has wrapped, and our newest members are here. Follow us on Instagram for future updates.",
 } as const;
 
 export const recruitmentSteps = [
@@ -98,17 +95,12 @@ export const importantDateGroups = [
     ],
   },
   {
-    title: "What's next",
+    title: "Beta class",
     items: [
       {
-        date: "Coming soon",
-        title: "Beta Class Reveal",
-        detail: "Stay tuned",
-      },
-      {
-        date: "Spring '27",
-        title: "Spring Recruitment",
-        detail: "Dates TBA - follow us for updates",
+        date: "Fall '26",
+        title: "Beta Class Revealed",
+        detail: "Welcome to our newest members",
       },
     ],
   },
@@ -143,7 +135,7 @@ export const recruitmentFaqs = [
   {
     question: "When does recruitment happen?",
     answer:
-      "Fall '26 Beta class recruitment ran in October and is now closed. Stay tuned for the beta class reveal - and spring recruitment is coming. Dates will be announced on this page and Instagram.",
+      "Fall '26 Beta class recruitment ran in October and is now closed. Meet our newest members on the Members page, and follow us on Instagram for future updates.",
   },
   {
     question: "Can I still attend events if I'm not a member?",

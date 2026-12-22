@@ -28,13 +28,11 @@ export function AnimatedReveal({
   const Tag = as as ElementType;
   const ref = useRef<HTMLElement>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [visible, setVisible] = useState(prefersReducedMotion);
+  const [visible, setVisible] = useState(false);
+  const shown = prefersReducedMotion || visible;
 
   useEffect(() => {
-    if (prefersReducedMotion) {
-      setVisible(true);
-      return;
-    }
+    if (prefersReducedMotion) return;
     const node = ref.current;
     if (!node) return;
 
@@ -56,7 +54,7 @@ export function AnimatedReveal({
       ref={ref}
       className={cn(
         "reveal-fade",
-        visible && "reveal-fade--visible",
+        shown && "reveal-fade--visible",
         className
       )}
       style={
@@ -89,13 +87,11 @@ export function StaggerReveal({
   const Tag = as as ElementType;
   const ref = useRef<HTMLElement>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [visible, setVisible] = useState(prefersReducedMotion);
+  const [visible, setVisible] = useState(false);
+  const shown = prefersReducedMotion || visible;
 
   useEffect(() => {
-    if (prefersReducedMotion) {
-      setVisible(true);
-      return;
-    }
+    if (prefersReducedMotion) return;
     const node = ref.current;
     if (!node) return;
 
@@ -117,7 +113,7 @@ export function StaggerReveal({
       ref={ref}
       className={cn(
         "reveal-stagger",
-        visible && "reveal-stagger--visible",
+        shown && "reveal-stagger--visible",
         className
       )}
       style={
